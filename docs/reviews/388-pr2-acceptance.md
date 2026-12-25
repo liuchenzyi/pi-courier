@@ -1,7 +1,7 @@
 # Issue #388 PR2 自动挂起验收记录
 
 范围：`docs/specs/388-project-suspend.md` 的 PR2 部分（`idleSuspendMinutes` 自动挂起）。
-状态：**自动化验收已执行并通过；真机验收场景 A–E 尚未执行**（需要隔离 HOME + 真实 Matrix 测试账号 + 可用的 pi provider 配置与真实子进程环境，本工作流环境不具备；按规格在部署/PR 阶段补跑并附原始日志、PID、`/pmctl list` 输出与测试账号销毁结果，不得在未执行时伪造证据）。
+状态：**自动化验收与真机验收均已执行并通过**。自动化门禁见下表；真机 5 个场景的隔离部署、真实 Matrix 账号操作、日志/PID/`/pmctl list` 证据与测试账号停用校验见 `docs/verification/388-idle-suspend-verification.md`（验收时工作区 HEAD 为 `88d6bb7`，PR2 改动随后提交为 `2b92a73`）。
 
 ## 自动化门禁（本次工作区实际执行）
 
@@ -31,7 +31,7 @@
 - F5：`!`/`!!`/`/bash` 与 `/compact` 完成（含失败）后调用 `onRoomActivity` 重置完整空闲窗口；覆盖于 `tests/router-idle-activity.test.ts` 的 C9/C11/F5 用例（含真实 PM + 调度器 + router 的 90s bash 建模）。
 - F6：首次 `start()` 失败后经 existing 分支重试成功会补发 `started`、清理挂起标记并重放预设（`startedRpcs` 去重）；覆盖于 F6 用例。
 - F7：`tests/project-manager-idle-suspend.test.ts` 增加临时目录集中清理与上述并发/边界回归用例；`tests/idle-suspend-acceptance.test.ts` 自带临时目录清理。
-- F8：`docs/promo/`、`promo/`、`docs/reviews/pr-387-author-reply-round2..6.md` 为工作区既有且与本 PR 无关的未跟踪残留，按任务约束未改动/未删除；提交时须按路径选择性 `git add`，禁止 `git add -A`。本文件仅记录已执行的自动化证据；真机 A–E 待补。
+- F8：`docs/promo/`、`promo/`、`docs/reviews/pr-387-author-reply-round2..6.md` 为工作区既有且与本 PR 无关的未跟踪残留，按任务约束未改动/未删除；提交时须按路径选择性 `git add`，禁止 `git add -A`。本文件记录自动化证据；真机验收见 `docs/verification/388-idle-suspend-verification.md`。
 
 ### 第二轮独立评审修复
 
@@ -41,5 +41,5 @@
 - F4：`getRpcForRoom` 对非专用房（DM/管理房/未映射）提前直接返回 `defaultRpc`，不等待/不拒绝于项目 stopAll wipe。回归：`tests/project-manager-idle-suspend.test.ts` F4 用例。
 - F5：`router.isBridgeBusy` 异常时不再返回 false，而是返回 true（安全侧忙），使 PM 的 extraBusy 安全分支在组合根可达。回归：`tests/router-idle-activity.test.ts` C12。
 - F6：README 双语补充全局 + 项目级覆盖（含项目级 `0` 关闭）的 `idleSuspendMinutes` JSON 配置示例。回归：README.md / README.zh-CN.md 文本。
-- F7：真机 A–E 仍未在本自动化工作流环境执行（无真实 Matrix 测试账号与 provider 运行条件），不伪造证据；需在部署/PR 阶段补跑并附测试账号销毁记录。
+- F7（自动化阶段历史状态）：真机 A–E 当时尚未执行；后续部署阶段已在 `docs/verification/388-idle-suspend-verification.md` 完成 5 个真机场景（含测试账号停用与 `M_FORBIDDEN` 校验），本条保留历史记录。
 - F8：`runProjectRestart` 先同步复核绑定/所有权再 `bumpEpoch`，迟到的已删除房间 restart 直接 skipped 不再留下 `lifecycleEpoch` 条目。回归：`tests/project-manager-idle-suspend.test.ts` F8 用例。
