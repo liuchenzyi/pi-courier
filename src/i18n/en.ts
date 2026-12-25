@@ -224,6 +224,7 @@ const en: Record<MessageKey, string> = {
   "cmd.reload.inProgress": "🔄 Restarting the pi process (extensions/skills/config will reload)…",
   "cmd.reload.ok": "✅ pi restarted, model: {model}",
   "cmd.reload.failed": "❌ Restart failed: {message}",
+  "cmd.reload.skipped": "⏸️ This room has no running instance right now (it may be suspended); nothing was restarted. The next message will start it on demand.",
   "cmd.model.none": "No models available (no provider configured?)",
   "cmd.model.currentMarker": " ← current",
   "cmd.model.list": "Available models:\n{list}\n\nUsage: /model <provider/model-id>",
@@ -572,6 +573,9 @@ const en: Record<MessageKey, string> = {
   "startup.preset.badModelRef": "⚠️ Config {path}: \"{value}\" is not a valid provider/id reference — the entry will be skipped",
   "startup.preset.badThinkingLevel": "⚠️ Config {path}: \"{value}\" is not a valid thinking level (one of: {allowed})",
   "startup.preset.badFallbacksList": "⚠️ Config {path}: expected an array of strings — the field is ignored",
+  "startup.idleSuspend.badValue": "⚠️ Config {path}: \"{value}\" is not a valid idle-suspend interval (needs a number ≥ 1; 0/absent = off) — treating it as off",
+  "idleSuspend.announce": "🛌 {name} has been idle for {minutes} minutes — auto-suspending this project's agent.\nSend a message in this room to wake it again; the session picks up where it left off.",
+  "idleSuspend.stopPending": "The previous project process has not confirmed it stopped; refusing to start a new instance to avoid two processes. Retry shortly or check the logs.",
   "router.extensionError": "⚠️ Extension error ({path}): {error}",
 
   // ── mirror (TUI ↔ Matrix session mirror, session-mirror.ts / router) ──
@@ -762,6 +766,8 @@ const en: Record<MessageKey, string> = {
     "⏸️ {name} suspended — process stopped, binding kept.\n• The next message in the room starts a fresh instance (session preserved).\n• /pmctl resume {name} clears the state without spawning.\n• Workdir kept: {workdir}",
   "pmctl.suspend.busy":
     "❌ {name} has a turn in flight or queued messages — wait for it to finish, or /stop it first if you really want to cut it off.",
+  "pmctl.suspend.failed":
+    "❌ Failed to suspend {name}: the process did not confirm it stopped; the old instance is quarantined to avoid a duplicate start. Retry shortly or check the logs.",
   "pmctl.resume.ok": "▶️ {name} resumed — the next message starts it (or it is already running).",
   "pmctl.list": "**Project list** ({count}):\n{lines}",
   "pmctl.show.usage": "Usage: /pmctl show <project name|room ID>",

@@ -358,6 +358,13 @@ export class ExtensionQuestions {
     }
   }
 
+  /** 该进程当前是否有待回答的 extension_ui 提问(issue #388 PR2:自动挂起的
+   *  桥侧忙碌探测;只读、同步、绝不创建队列/不抛错)。 */
+  hasPending(rpc: PiRpc): boolean {
+    const queue = this.questions.get(rpc);
+    return queue !== undefined && queue.length > 0;
+  }
+
   /** Timeout expiry (issue #54): answer cancelled on the user's behalf, tell
    *  the room, and drop the question. A no-op when it was answered already. */
   private expire(rpc: PiRpc, entry: PendingExtensionQuestion): void {

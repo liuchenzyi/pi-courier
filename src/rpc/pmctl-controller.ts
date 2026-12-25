@@ -810,6 +810,11 @@ export class PmctlController {
       await reply(t("pmctl.suspend.busy", { name: projectLabelOf(found[1]) }));
       return;
     }
+    if (outcome === "failed") {
+      // issue #388 PR2:stop 失败/超时已被隔离,绝不回执"已挂起"。
+      await reply(t("pmctl.suspend.failed", { name: projectLabelOf(found[1]) }));
+      return;
+    }
     await reply(t("pmctl.suspend.ok", { name: projectLabelOf(found[1]), workdir: found[1].workdir }));
   }
 

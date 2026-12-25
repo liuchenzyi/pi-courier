@@ -225,6 +225,7 @@ const zh = {
   "cmd.reload.inProgress": "🔄 正在重启 pi 进程(扩展/技能/配置将重新加载)…",
   "cmd.reload.ok": "✅ pi 已重启,模型: {model}",
   "cmd.reload.failed": "❌ 重启失败: {message}",
+  "cmd.reload.skipped": "⏸️ 该房间当前没有运行中的实例(可能已挂起)，未执行重启；下一条消息会按需启动。",
   "cmd.model.none": "没有可用模型(未配置 provider?)",
   "cmd.model.currentMarker": " ← 当前",
   "cmd.model.list": "可用模型:\n{list}\n\n用法: /model <provider/model-id>",
@@ -555,6 +556,9 @@ const zh = {
   "startup.preset.badModelRef": "⚠️ 配置 {path}:「{value}」不是有效的 provider/id 形式,该条目将被跳过",
   "startup.preset.badThinkingLevel": "⚠️ 配置 {path}:「{value}」不是有效的思考级别(可选: {allowed})",
   "startup.preset.badFallbacksList": "⚠️ 配置 {path}:应为字符串数组,该字段已忽略",
+  "startup.idleSuspend.badValue": "⚠️ 配置 {path}:「{value}」不是有效的闲置挂起分钟数(须为 ≥1 的数字，0/缺省 = 关闭)；已按关闭处理",
+  "idleSuspend.announce": "🛌 「{name}」已闲置 {minutes} 分钟，正在自动挂起该项目的 agent。\n在本房发条消息即可重新唤醒，会话会接着上次继续。",
+  "idleSuspend.stopPending": "上一次项目进程尚未确认停止，已拒绝启动新实例以免出现两个进程；请稍后重试或查看日志",
   "router.extensionError": "⚠️ 扩展错误 ({path}): {error}",
 
   // ── mirror(TUI ↔ Matrix 会话镜像,session-mirror.ts / router)─────────
@@ -731,6 +735,8 @@ const zh = {
     "⏸️ 「{name}」已挂起 —— 进程已停止，绑定保留。\n• 房间内下一条消息会拉起新实例(会话延续)。\n• /pmctl resume {name} 只清状态不拉进程。\n• 工作目录保留: {workdir}",
   "pmctl.suspend.busy":
     "❌ 「{name}」有正在进行的回合或排队消息 —— 请等它结束，或确要中断时先 /stop。",
+  "pmctl.suspend.failed":
+    "❌ 「{name}」挂起失败：进程未能确认停止，已隔离旧实例以免重复启动；请稍后重试或查看日志。",
   "pmctl.resume.ok": "▶️ 「{name}」已恢复 —— 下一条消息即启动(或本就在运行)。",
   "pmctl.list": "**项目列表** ({count}):\n{lines}",
   "pmctl.show.usage": "用法: /pmctl show <项目名|房间ID>",

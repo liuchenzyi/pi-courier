@@ -26,6 +26,7 @@ import {
   diskSoftMb,
   heapAlertPercent,
   heartbeatIntervalSeconds,
+  idleSuspendConfig,
   inboxMode,
   managementRoomId,
   presetProblems,
@@ -60,6 +61,7 @@ import { ResourceGuard } from "./resilience/resource-guard.js";
 import { WriteFailureRecorder } from "./resilience/write-failure.js";
 import type { PersistedAttachmentEntry } from "./rpc/attachment-ledger.js";
 import { createMcpOrchestration } from "./rpc/command-map.js";
+import { IdleSuspendScheduler } from "./rpc/idle-suspend.js";
 import { createMessageRouter } from "./rpc/message-router.js";
 import { PiRpc } from "./rpc/pi-rpc.js";
 import { PmctlController } from "./rpc/pmctl-controller.js";
@@ -194,6 +196,12 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<void
     } else {
       logger.warn(t("startup.preset.badFallbacksList", { path: problem.path }));
     }
+  }
+  // 空转自动挂起配置快照(issue #388 PR2):启动时解析一次并逐条告警非法值,
+  // 此后调度器只读这份快照(改配置后重启生效,与 multiProject/resilience 同策略)。
+  const idleConfig = idleSuspendConfig(store.get());
+  for (const problem of idleConfig.problems) {
+    logger.warn(t("startup.idleSuspend.badValue", { path: problem.path, value: problem.value }));
   }
   const workdir = await resolveWorkdir(args.workdir, store, undefined, (wd) =>
     logger.info(t("startup.workdirSaved", { workdir: wd, path: layout.configPath }))
@@ -538,6 +546,9 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<void
   // through labelForRoom (spec #34) — ordering kept explicit so the closure
   // does not rely on hoisting.
   const projectControlTokens = new Map<string, string>();
+  // 晚绑定:ProjectManager 的钩子与 router 的 deps 引用它;在 sendReplyStrict
+  // 定义后、createMessageRouter 之前构造,并在 rpc.start() 成功后 start()。
+  let idleSuspendScheduler: IdleSuspendScheduler | undefined;
   const projectManager = new ProjectManager({
     defaultRpc: rpc,
     baseOptions: {
@@ -597,7 +608,18 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<void
     onProjectRemoved: (roomId) => {
       projectControlTokens.delete(roomId);
       controlRegistry.revokeRoom(roomId);
+      // issue #388 PR2: drop the room's idle-timer/retry/notified state and
+      // cancel any in-flight auto-suspend attempt for it.
+      idleSuspendScheduler?.forget(roomId);
     },
+    // issue #388 PR2: started/restarting/restarted all reset the idle clock;
+    // before the scheduler starts this is a no-op (start() initializes).
+    onProcessLifecycle: (roomId, _event) => idleSuspendScheduler?.noteActivity(roomId),
+    // Bridge-side in-flight work (bash/recap/compact/extension_ui); called
+    // inside the auto-suspend gate. Late-bound closure (router declared below).
+    extraBusy: (roomId) => router.isBridgeBusy(roomId),
+    // stopAll wipe clears the scheduler's in-memory state too.
+    onStopAll: () => idleSuspendScheduler?.clearAll(),
   });
 
   // The control door's actual work, bound once the live client and the project
@@ -745,7 +767,12 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<void
   // shutdownChain,启动窗口内 tick 跌破硬阈值时不能撞上 TDZ(否则异常被
   // heartbeat 吞成一行 warn,运行期硬退静默失效)。
   const shutdownChain = createShutdownChain({
-    stopRpc: () => rpc.stop(),
+    // issue #388 PR2: stop the idle scheduler first (clears timer/state and
+    // invalidates in-flight ticks) before stopping the pi RPC.
+    stopRpc: async () => {
+      idleSuspendScheduler?.stop();
+      await rpc.stop();
+    },
     disconnectAll,
     releaseLock: () => releaseLock(layout.lockPath),
     exit: (code) => process.exit(code),
@@ -989,6 +1016,15 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<void
     releaseBacklogSettle = resolve;
   });
 
+  // issue #388 PR2: idle auto-suspend scheduler — snapshot config only, sends
+  // room notices through sendReplyStrict (failures are swallowed inside the
+  // ProjectManager gate, best-effort). start() runs after rpc.start() succeeds.
+  idleSuspendScheduler = new IdleSuspendScheduler({
+    projectManager,
+    config: idleConfig,
+    notifyRoom: (roomId, text) => sendReplyStrict(roomId, text),
+  });
+
   const router = createMessageRouter({
     projectManager,
     auth,
@@ -1041,7 +1077,11 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<void
     onRunSettled: (chatId) => {
       turnRooms.settled(chatId);
       scheduleClock.markRunFinished(chatId);
+      // issue #388 PR2: run settled resets the full idle window.
+      idleSuspendScheduler?.noteActivity(chatId);
     },
+    // Accepted inbound message / command-plane turn start resets the idle clock.
+    onRoomActivity: (chatId) => idleSuspendScheduler?.noteActivity(chatId),
     // 共享实例服务对象的 marker:只有真被送去 prompt 的消息才能搬它(评审 #387 第六轮)。
     onRoomServed: markServingRoom,
     queueSnapshots,
@@ -1217,6 +1257,9 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<void
   // 调度器(spec #401):先装钟(错过的一概跳过并汇成一行),再开信箱。
   // 信箱自己听文件系统事件,再加一把兼顶扫 — — watcher 挂了也不会「工具
   // 写了没人收」。
+  // issue #388 PR2: idle auto-suspend arms only after the default pi RPC is up
+  // (start() initializes timestamps for already-running dedicated processes).
+  idleSuspendScheduler.start();
   await scheduleClock.start().catch((err: unknown) => {
     logger.warn(`schedule clock failed to start: ${errorMessage(err)}`);
   });

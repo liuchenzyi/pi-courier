@@ -200,6 +200,18 @@ describe("restartIdleRpcs (issue #55)", () => {
       "💤 没有需要重启的空闲进程"
     );
   });
+
+  it("restartHook skipped → 如实计入 skipped 而非 restarted,不误报成功(issue #388 PR2)", async () => {
+    const skipped = makeRpc("idle-proj", "idle");
+    (skipped.restart as ReturnType<typeof vi.fn>).mockResolvedValue("skipped");
+    const restarted = makeRpc("other-proj", "idle");
+    (restarted.restart as ReturnType<typeof vi.fn>).mockResolvedValue("restarted");
+    const result = await restartIdleRpcs([skipped, restarted]);
+    expect(result).toEqual({ restarted: ["other-proj"], busy: [], skipped: ["idle-proj"] });
+    const text = formatReloadAllResult(result);
+    expect(text).toContain("✅ 已重启 1 个空闲进程: other-proj");
+    expect(text).toContain("未启动/不可达(下次启动自动读取新配置): idle-proj");
+  });
 });
 
 // --- LoginManager over an injected mock runtime --------------------------------

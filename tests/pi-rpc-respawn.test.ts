@@ -284,6 +284,122 @@ describe("上限熔断与人工恢复(spec #247 票05)", () => {
   });
 });
 
+describe("restartHook(issue #388 PR2: 手动 restart + L4 自动拉起同一串行门)", () => {
+  it("默认无 hook → restart() 返回 restarted,行为与旧版兼容", async () => {
+    const current: { client?: FakeClient } = {};
+    const rpc = freshRpc();
+    connect(rpc, makeFakeClient());
+    const startSpy = spyStart(rpc, current);
+    await expect(rpc.restart()).resolves.toBe("restarted");
+    expect(startSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("hook 包住整段 drain/stop/start/restartListeners,返回 restarted; 返回 skipped 时不 start/不复活", async () => {
+    const current: { client?: FakeClient } = {};
+    const hook = vi.fn(async (_rpc: PiRpc, run: () => Promise<"restarted">) => run());
+    const rpc = new PiRpc({ restartHook: hook });
+    connect(rpc, makeFakeClient());
+    const startSpy = spyStart(rpc, current);
+    const restarted: PiRpc[] = [];
+    rpc.onRestarted((r) => restarted.push(r));
+    await expect(rpc.restart()).resolves.toBe("restarted");
+    expect(hook).toHaveBeenCalledTimes(1);
+    expect(hook.mock.calls[0]![0]).toBe(rpc);
+    expect(startSpy).toHaveBeenCalledTimes(1);
+    expect(restarted).toEqual([rpc]);
+
+    // skipped: hook returns without running; no start, no restartListeners.
+    const skippedHook = vi.fn(async () => "skipped" as const);
+    const skippedRpc = new PiRpc({ restartHook: skippedHook });
+    connect(skippedRpc, makeFakeClient());
+    const skippedStart = spyStart(skippedRpc, {});
+    const skippedListeners: PiRpc[] = [];
+    skippedRpc.onRestarted((r) => skippedListeners.push(r));
+    await expect(skippedRpc.restart()).resolves.toBe("skipped");
+    expect(skippedStart).not.toHaveBeenCalled();
+    expect(skippedListeners).toEqual([]);
+    expect(skippedRpc.isConnected).toBe(true);
+  });
+
+  it("L4 自动拉起经同一 hook; hook 返回 skipped 时不 start、不报错、不再排程", async () => {
+    const hook = vi.fn(async (_rpc: PiRpc, _run: () => Promise<"restarted">) => "skipped" as const);
+    const rpc = new PiRpc({ respawn: { limit: 5 }, restartHook: hook });
+    const client = makeFakeClient();
+    connect(rpc, client);
+    const startSpy = spyStart(rpc, {});
+    exitHandlerOf(client)();
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(hook).toHaveBeenCalledTimes(1);
+    expect(hook.mock.calls[0]![0]).toBe(rpc);
+    expect(startSpy).not.toHaveBeenCalled();
+    expect(internals(rpc).crashes).toBe(1);
+    // no further retry scheduled for a skipped (no longer owned) instance
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(hook).toHaveBeenCalledTimes(1);
+    expect(startSpy).not.toHaveBeenCalled();
+  });
+
+  it("L4 自动拉起经 hook 正常 run 时仍触发 onRestarted 且不清零崩溃计数", async () => {
+    const current: { client?: FakeClient } = {};
+    const hook = vi.fn(async (_rpc: PiRpc, run: () => Promise<"restarted">) => run());
+    const rpc = new PiRpc({ respawn: { limit: 5 }, restartHook: hook });
+    const client = makeFakeClient();
+    connect(rpc, client);
+    const startSpy = spyStart(rpc, current);
+    const restarted: PiRpc[] = [];
+    rpc.onRestarted((r) => restarted.push(r));
+    exitHandlerOf(client)();
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(hook).toHaveBeenCalledTimes(1);
+    expect(startSpy).toHaveBeenCalledTimes(1);
+    expect(restarted).toEqual([rpc]);
+    expect(internals(rpc).crashes).toBe(1);
+  });
+});
+
+describe("restartGuard(issue #388 PR2 评审修复 F1:重启中途失效止损)", () => {
+  it("guard 始终 false → restart 返回 skipped,不 stop/不 start/不触发 onRestarted", async () => {
+    const rpc = new PiRpc({ restartGuard: () => false });
+    const client = makeFakeClient();
+    connect(rpc, client);
+    const startSpy = spyStart(rpc, {});
+    const restarted: PiRpc[] = [];
+    rpc.onRestarted((r) => restarted.push(r));
+    await expect(rpc.restart()).resolves.toBe("skipped");
+    expect(startSpy).not.toHaveBeenCalled();
+    expect(client.stop).not.toHaveBeenCalled();
+    expect(restarted).toEqual([]);
+    expect(rpc.isConnected).toBe(true);
+  });
+
+  it("guard 在 stop 之后、start 之前变 false → 不 start、不复活,返回 skipped", async () => {
+    const current: { client?: FakeClient } = {};
+    let checks = 0;
+    const rpc = new PiRpc({ restartGuard: () => ++checks <= 2 });
+    connect(rpc, makeFakeClient());
+    const startSpy = spyStart(rpc, current);
+    const restarted: PiRpc[] = [];
+    rpc.onRestarted((r) => restarted.push(r));
+    await expect(rpc.restart()).resolves.toBe("skipped");
+    expect(checks).toBeGreaterThanOrEqual(3);
+    expect(startSpy).not.toHaveBeenCalled();
+    expect(restarted).toEqual([]);
+    expect(rpc.isConnected).toBe(false); // stopped but never started a replacement
+  });
+
+  it("guard 始终 true → 正常 restart 返回 restarted", async () => {
+    const current: { client?: FakeClient } = {};
+    const rpc = new PiRpc({ restartGuard: () => true });
+    connect(rpc, makeFakeClient());
+    const startSpy = spyStart(rpc, current);
+    const restarted: PiRpc[] = [];
+    rpc.onRestarted((r) => restarted.push(r));
+    await expect(rpc.restart()).resolves.toBe("restarted");
+    expect(startSpy).toHaveBeenCalledTimes(1);
+    expect(restarted).toEqual([rpc]);
+  });
+});
+
 describe("rpcRespawnLimit 配置派生(spec #247 票05)", () => {
   it("缺省/非法值回落默认 5", async () => {
     const { rpcRespawnLimit, RPC_RESPAWN_LIMIT_DEFAULT } = await import("../src/config");
