@@ -134,6 +134,10 @@ export interface MessageRouterDeps {
    *  Note this is not `needsRpc`: a stage may resolve the process on its way past a
    *  command without ever serving the message. */
   onRoomServed?: (msg: ExternalMessage) => void;
+  /** 该条入站消息真正被本房消耗为活动(送达 agent,或命令面启动了 turn)——
+   *  issue #388 PR2 空闲计时重置。门禁拒绝/只读查询/纯回执不算。抛错只 warn,
+   *  绝不影响 handleIncoming 返回。 */
+  onRoomActivity?: (chatId: string) => void;
   /** Cross-process queue snapshot store (issue #115 stage 2): every mirror
    *  change for a project-room process lands on disk, and the next service
    *  start reports the lost queue (standalone wires the store + startup
@@ -226,8 +230,15 @@ interface StageContext {
    *  the point the prompt is actually accepted — the prompt stage and the
    *  command-plane prompt sites (`/queue`, `/interrupt`, unhandled slashes).
    *  The serving-room marker moves here, not on arrival and not on `delivers`
-   *  (review #387, round 7). */
+   *  (review #387, round 7). issue #388 PR2: also registers the turn-start
+   *  busy lease (cleared on agent_start/agent_settled/failure/30s expiry). */
   onTurnStarted: () => void;
+  /** The prompt/command-plane prompt handed to pi failed: clear the busy
+   *  lease and do not count this message as room activity (issue #388 PR2). */
+  onTurnFailed: () => void;
+  /** Enter the room's inbound pipeline lease; called by roomBinding BEFORE
+   *  resolving the rpc (issue #388 PR2) and released when handleIncoming ends. */
+  enterInbound: () => void;
 }
 
 /** 阶段判决(`NOT_DELIVERED` / `REFUSED`)住在 stage-verdict:命令面
@@ -282,6 +293,10 @@ export interface MessageRouter {
   /** 房间消亡销账(/pmctl rm 确认后由组合根经 PmctlController.onRoomRemoved
    *  调用):清掉该房间的停车附件并落盘,返回条数。 */
   purgeRoomAttachments(roomId: string): number;
+  /** 桥侧在途工作查询(issue #388 PR2 自动挂起忙碌探测):`!`/`/bash` 长命令、
+   *  `/recap` 捕获、`/compact` 压缩、待回答的 extension_ui 提问。只读、同步、
+   *  不 spawn、不抛错;未启动/已挂起房间返回 false。 */
+  isBridgeBusy(roomId: string): boolean;
 }
 
 /**
@@ -400,6 +415,29 @@ function attachmentErrorReply(reason: string): string {
 
 export function createMessageRouter(deps: MessageRouterDeps): MessageRouter {
   const { projectManager, auth, sendReply, sendTyping, markRead, roomOps, store, pmctl, managementRoomAdoptionAllowed } = deps;
+
+  // issue #388 PR2: the idle-suspend lease hooks are new on ProjectManager;
+  // legacy test stubs may not define them, and callback failures must never
+  // break the message pipeline (warn only).
+  const callProjectHook = (
+    method: "enterRoomInbound" | "leaveRoomInbound" | "noteTurnStarting" | "clearTurnStarting",
+    roomId: string
+  ): void => {
+    try {
+      const fn = (projectManager as unknown as Record<string, unknown>)[method];
+      if (typeof fn === "function") (fn as (id: string) => void).call(projectManager, roomId);
+    } catch (err) {
+      logger.warn(`[router] ${method} hook failed: ${errorMessage(err)}`);
+    }
+  };
+  /** Report room activity (issue #388 PR2) — callback failure only warns. */
+  const reportRoomActivity = (chatId: string): void => {
+    try {
+      deps.onRoomActivity?.(chatId);
+    } catch (err) {
+      logger.warn(`[router] onRoomActivity callback failed: ${errorMessage(err)}`);
+    }
+  };
 
   // Hand-written handles in an answer (`@claude`, `@ada:example.org`) become
   // real mentions when they match a member of the room being answered to
@@ -533,6 +571,11 @@ export function createMessageRouter(deps: MessageRouterDeps): MessageRouter {
   // 交接卡(issue #122):轮数记账与在途捕获槽都在 RecapLedger(recap.ts);
   // 这里只编排门控(忙拒/空会话)、投递与 /new 联动。
   const recapLedger = new RecapLedger();
+  // /compact 在途计数(issue #388 PR2):router slashCommands 阶段在 await
+  // handleSlashCommand 期间登记(WeakMap 按进程,嵌套计数防并发误清),
+  // isBridgeBusy 据此把压缩中的房判忙。pi 的 compact() 会一直 pending 到
+  // 事件/超时收尾,所以登记窗口与真实压缩工作重合。
+  const compactInFlight = new WeakMap<PiRpc, number>();
 
   // ── 卡片机件(#354,评审卡2:机件沉到编辑缝下)────────────────────────
   // 工作流进度卡仍在 card-session;工具时间线换 run 级 RunTimeline(spec #366
@@ -1446,6 +1489,11 @@ export function createMessageRouter(deps: MessageRouterDeps): MessageRouter {
       // default rpc (no spawn); mapped project rooms start theirs exactly as
       // they always did.
       handle: async (ctx) => {
+        // issue #388 PR2: register the inbound lease BEFORE resolving the rpc
+        // (auto-suspend must see it busy for the whole roomBinding→prompt
+        // window; a pipeline that waited behind the suspend gate resolves the
+        // fresh post-gate instance).
+        ctx.enterInbound();
         await ctx.roomRpc();
         return false;
       },
@@ -1499,11 +1547,15 @@ export function createMessageRouter(deps: MessageRouterDeps): MessageRouter {
       handle: async (ctx) => {
         if (!ctx.text.startsWith("/")) return false;
         const rpc = await ctx.roomRpc();
+        const isCompact = /^\/compact(\s|$)/i.test(ctx.text);
+        const isBash = /^\/bash(\s|$)/i.test(ctx.text);
+        if (isCompact) compactInFlight.set(rpc, (compactInFlight.get(rpc) ?? 0) + 1);
         try {
           const handled = await handleSlashCommand(ctx.text, {
             rpc,
             reply: async (replyText) => sendReply(ctx.msg.chatId, ctx.msg.transport, replyText),
             onTurnStarted: ctx.onTurnStarted,
+            onTurnFailed: ctx.onTurnFailed,
             queueView: () => transient.mirror(rpc),
             setQueueMirror: (snapshot) => transient.setMirror(rpc, snapshot),
             allRpcs: () => projectManager.allRpcs(),
@@ -1577,6 +1629,10 @@ export function createMessageRouter(deps: MessageRouterDeps): MessageRouter {
             const auditEvent = commandPolicy(cmdName)?.auditEvent;
             if (auditEvent) auditTrail(auditEvent, ctx.msg, normalizeDetailLine(ctx.text));
           }
+          // issue #388 PR2 scenario C2 (review F5): bridge-side long commands
+          // (/bash, /compact) complete outside any agent run — reset the idle
+          // window when they finish, not only while isBridgeBusy holds them.
+          if (handled === true && (isBash || isCompact)) reportRoomActivity(ctx.msg.chatId);
           return handled;
         } catch (err) {
           // 命令名进日志(F5 顺手):「谁遭殃」一眼可查 —— 例:登录成功触发的
@@ -1586,6 +1642,12 @@ export function createMessageRouter(deps: MessageRouterDeps): MessageRouter {
           );
           await sendReply(ctx.msg.chatId, ctx.msg.transport, t("cmd.generic.error", { message: errorMessage(err) }));
           return true;
+        } finally {
+          if (isCompact) {
+            const next = (compactInFlight.get(rpc) ?? 1) - 1;
+            if (next > 0) compactInFlight.set(rpc, next);
+            else compactInFlight.delete(rpc);
+          }
         }
       },
     },
@@ -1690,7 +1752,12 @@ export function createMessageRouter(deps: MessageRouterDeps): MessageRouter {
             settleNow();
           })
           .catch(() => {})
-          .finally(release);
+          .finally(() => {
+            release();
+            // issue #388 PR2 scenario C2 (review F5): a finished `!`/`!!`
+            // command resets the idle window (a fresh full idle cycle follows).
+            reportRoomActivity(chatId);
+          });
         return true;
       },
     },
@@ -1807,6 +1874,8 @@ export function createMessageRouter(deps: MessageRouterDeps): MessageRouter {
           attachmentLedger.release(ctx.msg.chatId, ctx.msg.userId, pending);
         } catch (err) {
           // rpc 已在此前 roomRpc() 解析,本段不可能产生 RPC_ABORT(审计工程批 票20)。
+          // issue #388 PR2: prompt 失败清除 turnStarting 租约且不算活动重置。
+          ctx.onTurnFailed();
           // 信箱退款(票05 评审整改):失败不消耗,重试仍带上 —— 与附件同款语义。
           mailbox.refund(ctx.msg.chatId, mail);
           await sendReply(ctx.msg.chatId, ctx.msg.transport, t("router.prompt.failed", { message: errorMessage(err) }));
@@ -1836,6 +1905,28 @@ export function createMessageRouter(deps: MessageRouterDeps): MessageRouter {
      *  清单条目已无人能消费 —— 意图随房间销账,不等 24h TTL 自然过期)。 */
     purgeRoomAttachments(roomId: string): number {
       return attachmentLedger.purgeRoom(roomId);
+    },
+
+    /** Bridge-side in-flight work probe (issue #388 PR2 idle auto-suspend).
+     *  Lightweight, synchronous, never spawns, never throws: the four classes
+     *  are bash (!/!!//bash), recap capture, /compact and a pending
+     *  extension_ui question. Command-plane awaits (/new, /model, /sessions,
+     *  /interrupt…) are covered by the router's inbound lease instead. */
+    isBridgeBusy(roomId: string): boolean {
+      try {
+        const rpc = projectManager.runningRpcForRoom(roomId);
+        if (!rpc) return false;
+        if (bashTracker.list(rpc).length > 0) return true;
+        if (recapLedger.hasCapture(rpc)) return true;
+        if ((compactInFlight.get(rpc) ?? 0) > 0) return true;
+        if (questions.hasPending(rpc)) return true;
+        return false;
+      } catch {
+        // Never throw, but never report "idle" on a probe failure either:
+        // the safe side is busy (review F5 — this is the composition root's
+        // extraBusy probe; an exception must not let auto-suspend kill work).
+        return true;
+      }
     },
 
     /** reaction 统一入口(票02 #269;票03 #270 接入 extension 流)。先信任
@@ -1894,6 +1985,26 @@ export function createMessageRouter(deps: MessageRouterDeps): MessageRouter {
         roomServed = true;
         deps.onRoomServed?.(msg);
       };
+      // issue #388 PR2: activity is a room reaction (delivered to the agent, or
+      // a command-plane turn was started) — never a bare `executed` receipt
+      // (read-only commands / gate refusals must not reset the idle clock).
+      let turnStarted = false;
+      let turnFailed = false;
+      let inboundEntered = false;
+      const onTurnStarted = (): void => {
+        turnStarted = true;
+        markServed();
+        callProjectHook("noteTurnStarting", msg.chatId);
+      };
+      const onTurnFailed = (): void => {
+        turnFailed = true;
+        callProjectHook("clearTurnStarting", msg.chatId);
+      };
+      const enterInbound = (): void => {
+        if (inboundEntered) return;
+        inboundEntered = true;
+        callProjectHook("enterRoomInbound", msg.chatId);
+      };
       const ctx: StageContext = {
         msg,
         text,
@@ -1901,7 +2012,9 @@ export function createMessageRouter(deps: MessageRouterDeps): MessageRouter {
         isAuthorized: false,
         isManagementRoom: false,
         multiProject: projectManager.isMultiProject,
-        onTurnStarted: markServed,
+        onTurnStarted,
+        onTurnFailed,
+        enterInbound,
         roomRpc: () => {
           // 懒解析(spec #72 票3):pi 进程只为真正需要它的阶段启动——
           // 命令族(附件/pmux 管理命令/登录)不触发 spawn。失败回执后以
@@ -1925,41 +2038,85 @@ export function createMessageRouter(deps: MessageRouterDeps): MessageRouter {
       };
 
       try {
-        for (const stage of stages) {
-          const verdict = await stage.handle(ctx);
-          if (verdict === NOT_DELIVERED) {
-            return { accepted: false, consumedBy: stage.name, deliveryFailed: true };
+        let outcome: PipelineOutcome | undefined;
+        try {
+          for (const stage of stages) {
+            const verdict = await stage.handle(ctx);
+            if (verdict === NOT_DELIVERED) {
+              outcome = { accepted: false, consumedBy: stage.name, deliveryFailed: true };
+              break;
+            }
+            // 分支级判决优先于阶段级标记:`executes` 说的是这个*阶段*会执行命令,
+            // 它从不为「这一次它执行了」作证 —— 回一句「你没权限」的阶段没执行。
+            if (verdict === REFUSED) {
+              outcome = { accepted: false, consumedBy: stage.name, refused: true };
+              break;
+            }
+            if (verdict) {
+              // 只有真正把文本交给 agent 的阶段才算送达;其余都是半路吐掉 ——
+              // 但「吐掉」分三种:自己把命令执行了、因为不信人而拦下、以及别的原因。
+              if (stage.delivers) {
+                outcome = { accepted: true };
+                break;
+              }
+              outcome = {
+                accepted: false,
+                consumedBy: stage.name,
+                ...(stage.executes ? { executed: true as const } : {}),
+                ...(stage.deniesCreator ? { deniesCreator: true as const } : {})
+              };
+              break;
+            }
           }
-          // 分支级判决优先于阶段级标记:`executes` 说的是这个*阶段*会执行命令,
-          // 它从不为「这一次它执行了」作证 —— 回一句「你没权限」的阶段没执行。
-          if (verdict === REFUSED) {
-            return { accepted: false, consumedBy: stage.name, refused: true };
-          }
-          if (verdict) {
-            // 只有真正把文本交给 agent 的阶段才算送达;其余都是半路吐掉 ——
-            // 但「吐掉」分三种:自己把命令执行了、因为不信人而拦下、以及别的原因。
-            if (stage.delivers) return { accepted: true };
-            return {
-              accepted: false,
-              consumedBy: stage.name,
-              ...(stage.executes ? { executed: true as const } : {}),
-              ...(stage.deniesCreator ? { deniesCreator: true as const } : {})
-            };
-          }
+          // 走到尽头仍无人接手(prompt 是末位且必消费,现实上到不了这里)。
+          outcome ??= { accepted: false, consumedBy: "noStage" };
+        } catch (err) {
+          if (err !== RPC_ABORT) throw err;
+          // pi 进程起不来:回执已由 roomRpc 发出,这里只报告管道止步何处。
+          outcome = { accepted: false, consumedBy: "rpcStart" };
         }
-      } catch (err) {
-        if (err !== RPC_ABORT) throw err;
-        // pi 进程起不来:回执已由 roomRpc 发出,这里只报告管道止步何处。
-        return { accepted: false, consumedBy: "rpcStart" };
+        // Clear a dangling turn-start lease when the message failed before a
+        // turn could actually begin; a failed prompt must not reset idle time.
+        const deliveredOrTurnStarted =
+          outcome.accepted === true ||
+          (turnStarted &&
+            !turnFailed &&
+            outcome.deliveryFailed !== true &&
+            outcome.refused !== true &&
+            outcome.deniesCreator !== true &&
+            outcome.consumedBy !== "rpcStart" &&
+            outcome.consumedBy !== "noStage");
+        if (turnStarted && !deliveredOrTurnStarted) {
+          callProjectHook("clearTurnStarting", msg.chatId);
+        }
+        if (deliveredOrTurnStarted) reportRoomActivity(msg.chatId);
+        return outcome;
+      } finally {
+        // Release the inbound lease last (after onRoomActivity) — the message
+        // is done; every path (refusal, failure, rpcStart abort) releases.
+        if (inboundEntered) callProjectHook("leaveRoomInbound", msg.chatId);
       }
-      // 走到尽头仍无人接手(prompt 是末位且必消费,现实上到不了这里)。
-      return { accepted: false, consumedBy: "noStage" };
     },
 
     handleEvent(rawEvent: unknown, rpc: PiRpc): void {
       // The reply target comes from the rpc's own binding — project rpcs are
       // pinned to their room, the default rpc follows its latest prompter.
       const target = bindings.get(rpc)?.replyTarget;
+
+      // issue #388 PR2: agent_start / agent_settled end the prompt→agent_start
+      // busy lease for that room. Derive the room from the binding, the
+      // just-finished run room, or the rpc→room map (project processes).
+      if ((rawEvent as AgentEventView).type === "agent_start" || (rawEvent as AgentEventView).type === "agent_settled") {
+        let roomId = target?.chatId ?? finishingRunRooms.get(rpc);
+        if (!roomId) {
+          try {
+            roomId = projectManager.roomForRpc(rpc);
+          } catch {
+            roomId = undefined;
+          }
+        }
+        if (roomId) callProjectHook("clearTurnStarting", roomId);
+      }
 
       // Tagged view: a project rpc's events all carry its label; the default
       // rpc's do not (rpc.label is undefined there — spec #34).

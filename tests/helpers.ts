@@ -62,6 +62,7 @@ export function makeFakeRpc(): PiRpc {
   const idleState = { isStreaming: false, model: { id: "m" }, pendingMessageCount: 0 };
   return {
     prompt: vi.fn().mockResolvedValue(undefined),
+    promptQueued: vi.fn().mockResolvedValue(undefined),
     getState: vi.fn().mockResolvedValue(idleState),
     label: undefined,
     onEvent: vi.fn(),
@@ -149,6 +150,13 @@ export function makeProjectManagerStub(
     updateProjectWorkdir: vi.fn().mockResolvedValue(undefined),
     removeProject: vi.fn().mockResolvedValue(undefined),
     stopAll: vi.fn().mockResolvedValue(undefined),
+    isSuspended: vi.fn().mockReturnValue(false),
+    isSuspending: vi.fn().mockReturnValue(false),
+    usesDedicatedProcess: vi.fn().mockReturnValue(false),
+    enterRoomInbound: vi.fn(),
+    leaveRoomInbound: vi.fn(),
+    noteTurnStarting: vi.fn(),
+    clearTurnStarting: vi.fn(),
   };
   return { ...base, ...overrides } as unknown as ProjectManager;
 }
