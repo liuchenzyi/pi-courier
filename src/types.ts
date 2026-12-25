@@ -317,6 +317,15 @@ export interface MsgBridgeConfig {
    */
   bashTimeoutMinutes?: number;
   /**
+   * 空转自动挂起(issue #388 PR2,单位分钟):项目房连续这么多分钟没有活动时,
+   * 自动停止该项目自己的专用 pi 进程(保留绑定/bot/目录,下一条消息懒启动并
+   * 延续会话)。缺省/`0` = 关闭,默认关闭;项目级 `projects[roomId].idleSuspendMinutes`
+   * 覆盖全局(项目级 `0` 可单独关闭全局开启的项目);任何非 `undefined` 的非法值
+   * 一律按 `0`(关闭)处理,不回落全局。手编配置、不进 setup 向导,重启生效
+   * (启动时快照,改配置后重启生效;非法值启动告警一次)。
+   */
+  idleSuspendMinutes?: number;
+  /**
    * Matrix 附件输入(issue #66):媒体事件的下载落盘配置。
    * directory 缺省 ~/.pi/pi-courier/attachments;maxMb 缺省 10。
    */
@@ -419,6 +428,12 @@ export interface ProjectConfig {
   fallbacks?: string[];
   /** 自定义项目房间头像的图片路径(语义同 spaceAvatar,仅本房间生效)。 */
   avatar?: string;
+  /**
+   * 本房空转自动挂起(issue #388 PR2,单位分钟):覆盖全局 `idleSuspendMinutes`。
+   * 缺省 = 继承全局;`0` = 本项目关闭(即使全局开启);任何非 `undefined` 的
+   * 非法值按 `0` 处理(不回落全局)。手编配置,重启生效。
+   */
+  idleSuspendMinutes?: number;
 }
 
 /** 待认领的协作邀请条目(spec #299 票04):一张管理房确认卡对应一条。 */

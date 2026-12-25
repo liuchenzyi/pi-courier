@@ -562,6 +562,112 @@ export function bashTimeoutMinutes(cfg: MsgBridgeConfig): number {
   return Math.floor(value);
 }
 
+// ── 空转自动挂起配置(issue #388 PR2)─────────────────────────────────
+// 全局 idleSuspendMinutes 与项目级 projects[roomId].idleSuspendMinutes 的
+// 唯一解释点:缺省/0 = 关闭(默认关闭),项目级覆盖全局(项目级 0 可单独关闭
+// 全局开启的项目);任何非 undefined 的非法值统一归一为 0(关闭)并记一条
+// problem,绝不让手编错误崩溃启动或意外开启。启动时取一次快照,改配置后
+// 重启生效(与 multiProject / resilience.* 同策略)。
+
+/** 空转自动挂起默认值(分钟):0 = 关闭。 */
+export const IDLE_SUSPEND_MINUTES_DEFAULT = 0;
+
+export interface IdleSuspendProblem {
+  /** 配置路径:全局 `"idleSuspendMinutes"`,项目级 `projects.<roomId>:idleSuspendMinutes` */
+  path: string;
+  /** 原始值的稳定、安全字符串表示(永不抛错;无法打印时为 `"[unprintable]"`) */
+  value: string;
+}
+
+export interface IdleSuspendConfig {
+  /** 全局生效分钟数(缺省/非法 → 0) */
+  globalMinutes: number;
+  /** 仅含启动快照中显式配置的项目键(含归一为 0 的项) */
+  perRoom: Map<string, number>;
+  /** 非法值列表(启动时逐条告警一次) */
+  problems: IdleSuspendProblem[];
+}
+
+/** 稳定且永不抛错的原始值字符串化:JSON.stringify → String → `[unprintable]`。 */
+function describeIdleSuspendValue(raw: unknown): string {
+  try {
+    const json = JSON.stringify(raw);
+    if (json !== undefined) return json;
+  } catch {
+    // BigInt、循环引用、抛错的 toJSON …
+  }
+  try {
+    return String(raw);
+  } catch {
+    // 无原型对象、抛错的 toString …
+    return "[unprintable]";
+  }
+}
+
+interface NormalizedIdleSuspendMinutes {
+  /** 归一后的生效分钟数;undefined = 输入缺省(继承上一层 / 未设置) */
+  value: number | undefined;
+  invalid: boolean;
+}
+
+/** 单条数值归一(纯函数):缺省 → undefined;0/-0 → 0 合法关闭;有限数
+ *  v>=1 且 floor(v)*60_000 有限 → floor(v);其余(负数、NaN、±Infinity、
+ *  非数字、0<v<1、溢出)→ 0 非法。 */
+function normalizeIdleSuspendMinutes(raw: unknown): NormalizedIdleSuspendMinutes {
+  if (raw === undefined) return { value: undefined, invalid: false };
+  if (typeof raw !== "number") return { value: 0, invalid: true };
+  if (raw === 0) return { value: 0, invalid: false }; // includes -0
+  if (!Number.isFinite(raw)) return { value: 0, invalid: true };
+  if (raw < 1) return { value: 0, invalid: true }; // 负数与亚分钟小数
+  const floored = Math.floor(raw);
+  if (!Number.isFinite(floored * 60_000)) return { value: 0, invalid: true }; // 溢出
+  return { value: floored, invalid: false };
+}
+
+/**
+ * 解析空转自动挂起配置快照(纯函数,绝不抛错,畸形输入安全降级)。
+ * 优先级:项目级显式值(own key 且非 undefined)→ 全局 → 0(关闭)。
+ * 项目级非法值按 0 处理,不回落全局。
+ */
+export function idleSuspendConfig(cfg: MsgBridgeConfig): IdleSuspendConfig {
+  const problems: IdleSuspendProblem[] = [];
+  const perRoom = new Map<string, number>();
+  let globalMinutes = IDLE_SUSPEND_MINUTES_DEFAULT;
+  if (typeof cfg !== "object" || cfg === null || Array.isArray(cfg)) {
+    return { globalMinutes, perRoom, problems };
+  }
+  const source = cfg as unknown as Record<string, unknown>;
+  if (Object.hasOwn(source, "idleSuspendMinutes")) {
+    const raw = source.idleSuspendMinutes;
+    const normalized = normalizeIdleSuspendMinutes(raw);
+    if (normalized.value !== undefined) {
+      globalMinutes = normalized.value;
+      if (normalized.invalid) {
+        problems.push({ path: "idleSuspendMinutes", value: describeIdleSuspendValue(raw) });
+      }
+    }
+  }
+  const projects = source.projects;
+  if (typeof projects === "object" && projects !== null && !Array.isArray(projects)) {
+    for (const [roomId, entry] of Object.entries(projects as Record<string, unknown>)) {
+      if (typeof entry !== "object" || entry === null || Array.isArray(entry)) continue;
+      const entrySource = entry as Record<string, unknown>;
+      if (!Object.hasOwn(entrySource, "idleSuspendMinutes")) continue;
+      const raw = entrySource.idleSuspendMinutes;
+      const normalized = normalizeIdleSuspendMinutes(raw);
+      if (normalized.value === undefined) continue; // explicit undefined = inherit global
+      perRoom.set(roomId, normalized.value);
+      if (normalized.invalid) {
+        problems.push({
+          path: `projects.${roomId}:idleSuspendMinutes`,
+          value: describeIdleSuspendValue(raw),
+        });
+      }
+    }
+  }
+  return { globalMinutes, perRoom, problems };
+}
+
 // ── 进程韧性派生(spec #247)────────────────────────────────────────
 // 韧性配置段(cfg.resilience)的解释单点:每条默认值只有这里一处,后续票
 // (04 水位阈值、05 拉起上限)追加键时沿用同款手编白名单归一。

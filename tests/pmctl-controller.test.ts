@@ -1437,6 +1437,16 @@ describe("PmctlController share & wt (spec #299 票09)", () => {
     expect(replies.at(-1)?.match(/suspended|已挂起/)).toBeFalsy();
   });
 
+  it("suspend stop failure → pmctl.suspend.failed 回执, 不误报已挂起(issue #388 PR2)", async () => {
+    const dir = mkdtempSync(join(tmpDir, "proj-"));
+    pm.registerProject("!room:server", resolve(dir), "proj");
+    (pm.suspendProjectIfIdle as ReturnType<typeof vi.fn>).mockResolvedValueOnce("failed");
+    await handle("/pmctl suspend proj");
+    expect(replies.at(-1)).toContain("proj");
+    expect(replies.at(-1)).toContain("挂起失败");
+    expect(replies.at(-1)).not.toContain("已挂起 —— 进程已停止");
+  });
+
   it("suspend of an unknown project is reported, not a crash", async () => {
     await handle("/pmctl suspend nope");
     expect(replies.at(-1)).toContain("nope");

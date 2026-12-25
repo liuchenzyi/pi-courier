@@ -83,6 +83,21 @@ export interface PiRpcOptions {
     limit: number;
     onGiveUp?: (rpc: PiRpc) => void;
   };
+  /**
+   * 重启串行钩子(issue #388 PR2):把整段 `drainInFlight + stop + start +
+   * restartListeners` 包进房间生命周期门。ProjectManager 为每个项目 rpc 注入
+   * 它;返回 `"skipped"` 时不执行 `run()`(进程已被挂起/移除,不复活不产生
+   * 第二进程)。缺省无 hook = 直接运行并返回 `"restarted"`(普通 rpc 与既有
+   * 调用逐字节兼容)。L4 自动拉起与手动 restart 同走这条路径。
+   */
+  restartHook?: (rpc: PiRpc, run: () => Promise<"restarted">) => Promise<"restarted" | "skipped">;
+  /**
+   * 重启过程中生命周期有效性守卫(issue #388 PR2 评审修复 F1):在 drain/stop
+   * 之后、真正 start 之前逐个检查点调用;返回 false 时放弃 start 并返回
+   * `"skipped"`(rm/stopAll 已移走绑定或进入 wipe,绝不复活孤儿进程)。
+   * 缺省 = 始终继续(普通 rpc 行为不变)。
+   */
+  restartGuard?: (rpc: PiRpc) => boolean;
 }
 
 /**
@@ -549,31 +564,51 @@ export class PiRpc {
    * 人工重启(spec #247 票05):成功后清零连续崩溃计数并复位「放弃拉起」
    * 状态 —— 人工介入(排查/修复后的 /reload)是重新武装自动拉起的唯一入口。
    */
-  async restart(): Promise<void> {
-    await this.restartInternal({ clearCrashCount: true });
+  async restart(): Promise<"restarted" | "skipped"> {
+    return await this.restartInternal({ clearCrashCount: true });
   }
 
   /** 重启的共同实现:主动 restart 与自动拉起同一条监听器保留路径 ——
    *  先保存监听器、stop 后恢复再 start(裸 start 会让 respawn 后的 agent
    *  事件路由全灭)。差别只在计数:人工成功清零,自动拉起不清零(否则
-   *  「连续崩溃达上限」永远到不了,拉起失去熔断)。 */
-  private async restartInternal(opts: { clearCrashCount: boolean }): Promise<void> {
+   *  「连续崩溃达上限」永远到不了,拉起失去熔断)。
+   *  issue #388 PR2:`restartHook` 包住整段 drain/stop/start/重启回调;hook
+   *  返回 `"skipped"` 时不执行、不触发 restartListeners。缺省无 hook 时
+   *  行为与旧版一致,仅返回值变为 `"restarted"`(caller 忽略返回值即兼容)。 */
+  private async restartInternal(opts: { clearCrashCount: boolean }): Promise<"restarted" | "skipped"> {
     const keptListeners = this.listeners;
-    await this.drainInFlight();
-    await this.stop();
-    this.listeners = keptListeners;
-    await this.start();
-    if (opts.clearCrashCount) {
-      this.consecutiveCrashes = 0;
-      this.respawnGaveUp = false;
-    }
-    for (const listener of this.restartListeners) {
-      try {
-        listener(this);
-      } catch {
-        // 生命周期监听器的失败不影响重启本身
+    const guard = this.options.restartGuard;
+    const stillValid = (): boolean => guard === undefined || guard(this);
+    const run = async (): Promise<"restarted" | "skipped"> => {
+      // 评审 F1:每个阶段之间复核生命周期守卫 —— rm/stopAll 已在后台摘除
+      // 实例或进入 wipe 时,停在原地返回 skipped,不再启动新子进程。
+      if (!stillValid()) return "skipped";
+      await this.drainInFlight();
+      if (!stillValid()) return "skipped";
+      await this.stop();
+      this.listeners = keptListeners;
+      if (!stillValid()) return "skipped";
+      await this.start();
+      if (opts.clearCrashCount) {
+        this.consecutiveCrashes = 0;
+        this.respawnGaveUp = false;
       }
+      for (const listener of this.restartListeners) {
+        try {
+          listener(this);
+        } catch {
+          // 生命周期监听器的失败不影响重启本身
+        }
+      }
+      return "restarted";
+    };
+    if (this.options.restartHook) {
+      // Public hook signature historically promises "restarted" from run();
+      // internally it can also abort as "skipped" (runtime-compatible union).
+      const hookRun = run as unknown as () => Promise<"restarted">;
+      return await this.options.restartHook(this, hookRun);
     }
+    return await run();
   }
 
   // ── 自动拉起(spec #247 票05)──────────────────────────────────────
@@ -618,10 +653,20 @@ export class PiRpc {
     this.clearRespawnTimer();
     this.respawnTimer = setTimeout(() => {
       this.respawnTimer = undefined;
-      void this.restartInternal({ clearCrashCount: false }).catch((err) => {
-        logger.error(`[respawn] auto-respawn failed: ${errorMessage(err)}`);
-        this.handleRespawnFailure();
-      });
+      void this.restartInternal({ clearCrashCount: false })
+        .then((outcome) => {
+          // PR2:进程已被挂起/移除时 hook 返回 skipped —— 不是失败,不重排、
+          // 不复活;仅留一行可查的日志。
+          if (outcome === "skipped") {
+            logger.warn(
+              `[respawn] auto-respawn skipped: the project instance is no longer owned by the bridge${this.label ? ` (${this.label})` : ""}`
+            );
+          }
+        })
+        .catch((err) => {
+          logger.error(`[respawn] auto-respawn failed: ${errorMessage(err)}`);
+          this.handleRespawnFailure();
+        });
     }, delay);
     // unref:桥退出时排程中的拉起不拦路 —— 拉起是为活着的服务续命。
     this.respawnTimer.unref?.();

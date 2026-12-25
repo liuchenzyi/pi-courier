@@ -587,6 +587,8 @@ One bot account can serve multiple projects — each project gets its own privat
   /pmctl rm <name|roomId>     Remove a project (stops process, un-maps; room kept)
   /pmctl mv <name> <newPath>  Move the working directory (session restarts)
   /pmctl rename <name> <new>  Rename (also renames the room)
+  /pmctl suspend <name|roomId>  Suspend a project's process (refused while busy; binding/bot/dir kept)
+  /pmctl resume <name|roomId>   Clear the suspended marker without spawning (next message starts it)
   ```
   Legacy aliases still work: `/newproject`, `/projects`.
 - Manual setup is also possible: edit `pi-courier.json` and add a `projects` map (config is loaded once at startup — restart the service after manual edits):
@@ -602,6 +604,31 @@ One bot account can serve multiple projects — each project gets its own privat
   ```
 - **Per-project presets** (since 0.7.0; `model` / `thinkingLevel` / `fallbacks`, all optional): each project remembers its own default model and thinking level — project A on a cheap fast model, project B on a strong reasoner, zero re-setup when you switch rooms. The process applies them once after every start **and** every `/reload` (one `📋 Project presets applied: …` line in the room). A preset is a **start-up default, not a lock**: manual `/model` / `/thinking` win afterwards and stay until the next restart returns you to the preset. Application failures never block the process — one warning line, then set things by hand. Levels: `off minimal low medium high xhigh max`; `model` uses the same `provider/id` form as `/model` (a bare id is resolved against the available-models list). `fallbacks` is that project's failover chain (see "Model fallback chain" above) — project chain wins over the global one. `/pmctl show` displays a project's presets.
 - Each project room lazily starts its own pi process (~300MB RAM each) with `--session-dir <workdir>/.pi-session`, so sessions survive restarts per project.
+- **Idle auto-suspend** (issue #388 PR2, `idleSuspendMinutes`): when a project room has had no activity for this many minutes, its own dedicated pi process is stopped automatically — binding, bot, room and workdir stay, and the next message lazily starts a fresh instance with `--continue` (the session continues). Configuration semantics:
+  - Fields: global `idleSuspendMinutes`, per-project override `projects[<roomId>].idleSuspendMinutes`.
+  - Priority: explicit per-project value (own key, not `undefined`) > global > off. Per-project `0` turns off a project even when the global value is on; any non-`undefined` invalid per-project value is treated as `0` and **never falls back to global**.
+  - Values: absent/`0` (including `-0`) = off, default off; the only valid values are finite numbers `≥1` (floored, e.g. `1.9 → 1`). `0 < v < 1`, negatives, `NaN`/`±Infinity`, strings/booleans/`null`/arrays/objects, and overflowing values (e.g. `1e308`) all normalize to `0` (off) with one `startup.idleSuspend.badValue` warning per bad value at startup — never crashes, never turns on by accident.
+  - Example (global 30 minutes; project A overrides to 60, project B explicitly turns it off with `0`):
+    ```json
+    {
+      "idleSuspendMinutes": 30,
+      "projects": {
+        "!projectA:server": { "workdir": "/home/you/Projects/a", "idleSuspendMinutes": 60 },
+        "!projectB:server": { "workdir": "/home/you/Projects/b", "idleSuspendMinutes": 0 }
+      }
+    }
+    ```
+    You can also set only the global value (all projects inherit) or only per-project values (others inherit the global); omitted/`0` = off.
+  - Hand-edited config, **not** in the setup wizard; **restart to apply** (the scheduler reads one snapshot at startup; editing the file while running does not hot-reload).
+  - Scope: only project rooms with a **dedicated process** (multi-project rooms, or guarded bindings in any mode) are considered, and only while that process is currently running. The shared default process, unstarted rooms, manually suspended rooms and unmapped DMs are never targets, and the scheduler never spawns a process just to check.
+  - Activity resets the full idle window: an accepted inbound message (gate refusals and read-only/pure-receipt commands do not count), a finished run (run settled), a new process start (`started`) and restart start/finish (`restarting`/`restarted`, covering `/reload`, `/reload all`, post-login restarts and L4 auto-respawn). Other events do not reset a project room's clock.
+  - Sweep cadence: one timer every 30 seconds (expiry is delayed by at most one tick); each room attempt has a 60-second total cap.
+  - Busy skip: Pi state `isStreaming` / `pendingMessageCount > 0` / unreadable state / 5-second probe timeout, bridge-side work (`!`/`!!`/`/bash` long commands, `/recap` capture, `/compact`, a pending extension_ui question), an inbound message pipeline already holding this room's lease, or a just-sent prompt awaiting `agent_start` (30-second lease) — any of these skips this pass (no notice, no stop, no marker; retried next pass). The full probe runs again after the notice; becoming busy then also skips the stop. A long turn resets the full window via run settled, so a room is never suspended right after answering.
+  - Notice before suspend: after confirming idle and before stopping, the room receives `🛌 … idle for N minutes — auto-suspending …`. It is best-effort: send failure/rejection/10-second timeout only warns and never blocks the suspend; at most one notice per idle cycle, and a retried stop after a failure does not notify twice.
+  - Stop-failure safety: every stop is bounded at 30 seconds; failure/timeout quarantines the old instance and refuses a new start until the old process is confirmed stopped or the bridge restarts (no two processes on one session dir) and writes no suspended marker. Manual `/pmctl suspend` failures report `pmctl.suspend.failed`.
+  - Listing and recovery: `/pmctl list`/`show` show `⏸️ suspended` to tell "I stopped it" apart from "not started / broken"; `/pmctl suspend` suspends manually (refused with a clear receipt while busy); `/pmctl resume` only clears the marker without spawning; the next message after auto-suspend lazily starts a fresh instance and continues the session. Suspended state is in-memory only — after a bridge restart it collapses back to "not started".
+  - Single-project limitation: in single-project mode only **guarded bindings** have a dedicated process and can auto-suspend (ordinary shared rooms are unaffected), but `/pmctl list|show|resume` are refused in that mode — wake it by sending a message in the room, or set `idleSuspendMinutes: 0` and restart to turn it off.
+  - Log markers: scheduler logs always start with `[idle-suspend]` and the auto-stop line contains `idle timeout` for grepping on real deployments.
 
 ### Path guard: keeping one channel's tool calls in one directory
 

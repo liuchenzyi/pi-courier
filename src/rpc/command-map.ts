@@ -171,6 +171,9 @@ export interface SlashCommandContext {
    *  round 7: `delivers` missed `/queue`, `/interrupt` and the unhandled-slash
    *  fallthrough, which all start turns from the command plane.) */
   onTurnStarted?: () => void;
+  /** 命令面 prompt 抛错时回报(issue #388 PR2):router 清除 turnStarting 租约
+   *  且不把这次失败算作活动重置。Absence = 不上报(测试场景)。 */
+  onTurnFailed?: () => void;
   /** Live queue snapshot maintained by the router (queue_update mirror).
    *  Absent/undefined entries mean "no queue seen yet" = empty. */
   queueView?: () => QueueSnapshot | undefined;
@@ -452,8 +455,12 @@ export async function restartIdleRpcs(
         continue;
       }
       // 重启生命周期由 PiRpc 自身广播(瞬态状态自清,spec #72 票6)
-      await rpc.restart();
-      result.restarted.push(name);
+      // issue #388 PR2:restartHook 可返回 "skipped"(挂起/移除占门) ——
+      // 如实记入 skipped 而不是谎报重启成功;旧 fake 返回 undefined 视作
+      // restarted(逐字节兼容)。
+      const outcome = await rpc.restart();
+      if (outcome === "skipped") result.skipped.push(name);
+      else result.restarted.push(name);
     } catch {
       result.skipped.push(name);
     }
@@ -1386,7 +1393,12 @@ export async function handleSlashCommand(
         // Alt+Enter semantics: followUp queue while streaming; an idle session
         // degenerates to a plain prompt upstream (deliberately no state check).
         ctx.onTurnStarted?.();
-        await rpc.promptQueued(args);
+        try {
+          await rpc.promptQueued(args);
+        } catch (err) {
+          ctx.onTurnFailed?.();
+          throw err;
+        }
         await reply(t("cmd.queue.enqueued"));
         return true;
       }
@@ -1399,7 +1411,12 @@ export async function handleSlashCommand(
         const state = await rpc.requireClient().getState();
         if (!state.isStreaming) {
           ctx.onTurnStarted?.();
-          await rpc.prompt(args);
+          try {
+            await rpc.prompt(args);
+          } catch (err) {
+            ctx.onTurnFailed?.();
+            throw err;
+          }
           await reply(t("cmd.interrupt.idle"));
           return true;
         }
@@ -1410,7 +1427,12 @@ export async function handleSlashCommand(
         await rpc.requireClient().abort();
         await waitForAgentIdle(rpc.requireClient());
         ctx.onTurnStarted?.();
-        await rpc.prompt(args);
+        try {
+          await rpc.prompt(args);
+        } catch (err) {
+          ctx.onTurnFailed?.();
+          throw err;
+        }
         // 与 /stop 同款钉零(issue #115):清队成功后不等 queue_update 推送。
         if (cleared) setQueueMirror?.({ steering: [], followUp: [] });
         await reply(
@@ -1546,7 +1568,11 @@ export async function handleSlashCommand(
         }
         await reply(t("cmd.reload.inProgress"));
         try {
-          await rpc.restart();
+          const outcome = await rpc.restart();
+          if (outcome === "skipped") {
+            await reply(t("cmd.reload.skipped"));
+            return true;
+          }
           const state = await rpc.requireClient().getState();
           await reply(t("cmd.reload.ok", { model: state.model?.id ?? "unknown" }));
         } catch (err) {
@@ -1766,7 +1792,12 @@ export async function handleSlashCommand(
         // text and expands skills/templates, so a whitelist here would break
         // /skill: (skills are never in get_commands).
         ctx.onTurnStarted?.();
-        await rpc.prompt(trimmed);
+        try {
+          await rpc.prompt(trimmed);
+        } catch (err) {
+          ctx.onTurnFailed?.();
+          throw err;
+        }
         return true;
       }
     }

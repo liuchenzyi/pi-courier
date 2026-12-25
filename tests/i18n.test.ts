@@ -15,6 +15,27 @@ describe('i18n tables', () => {
     expect(zh['cmd.new.ok']).toBe('✅ 已开始新会话');
     expect(zh['common.cancel']).toBe('取消');
   });
+
+  it('idle-suspend keys exist in both tables with aligned placeholders (issue #388 PR2)', () => {
+    const keys = [
+      'idleSuspend.announce',
+      'startup.idleSuspend.badValue',
+      'idleSuspend.stopPending',
+      'pmctl.suspend.failed',
+      'cmd.reload.skipped',
+    ] as const;
+    const placeholders = (text: string) => [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
+    for (const key of keys) {
+      expect(zh[key], key).toBeTruthy();
+      expect(en[key], key).toBeTruthy();
+      expect(placeholders(zh[key]), key).toEqual(placeholders(en[key]));
+    }
+    expect(placeholders(zh['idleSuspend.announce'])).toEqual(['minutes', 'name']);
+    expect(placeholders(zh['startup.idleSuspend.badValue'])).toEqual(['path', 'value']);
+    expect(placeholders(zh['pmctl.suspend.failed'])).toEqual(['name']);
+    expect(zh['idleSuspend.announce']).toContain('{name}');
+    expect(zh['idleSuspend.announce']).toContain('{minutes}');
+  });
 });
 
 describe('t()', () => {
