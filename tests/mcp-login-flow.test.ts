@@ -6,7 +6,7 @@
  * 迟到收尾不写回状态、不发回执、结算 invalidated)。
  * 行解析用真实的 createLoginLineParser(同时锚定与 mcp-formatters 的对接)。
  */
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "bun:test";
 import type { McpLoginResult } from "../src/mcp/mcp-cli.js";
 import { McpLoginFlow, type McpLoginHooks, type McpLoginOutcome } from "../src/mcp/mcp-login-flow.js";
 

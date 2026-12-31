@@ -1,0 +1,7 @@
+[lint.rules]
+"@typescript-eslint/no-explicit-any" = "off"
+"no-control-regex" = "off"
+"prefer-const" = "off"
+
+[test]
+preload = ["./tests/setup.ts"]

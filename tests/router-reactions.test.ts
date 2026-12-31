@@ -5,7 +5,7 @@
  * 无主/未知 key 静默)与未注入缝的零回归全在本文件钉死。rpc/授权边界 fake,
  * 其余全真(与 router-backlog 同装配)。
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import { REACTION_APPROVE, REACTION_REJECT } from "../src/rpc/reactions";
 import type { ExtensionUIRequestView } from "../src/rpc/extension-questions";
 import type { ExtensionUIResponsePayload, PiRpc } from "../src/rpc/pi-rpc";

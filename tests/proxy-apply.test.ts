@@ -12,7 +12,7 @@
 import * as http from "node:http";
 import type { AddressInfo } from "node:net";
 import * as net from "node:net";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "bun:test";
 import { Agent, EnvHttpProxyAgent, getGlobalDispatcher, setGlobalDispatcher } from "undici";
 import { applyProxySettings, type DispatcherInstaller, type ProxySettings } from "../src/proxy.js";
 import { clearProxyEnv, restoreProxyEnv, saveProxyEnv } from "./proxy-env-fixture.js";

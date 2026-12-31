@@ -4,7 +4,7 @@
  * assertions check the words as much as the verdict — a refusal the model cannot
  * read becomes a retry loop against the user.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { MIN_INTERVAL_MS, describeSchedule, formatWhen, nextFire, normaliseRule, resolveTimes } from "../src/schedule/schedule-rule";
 
 const NOW = new Date(2026, 11, 2, 8, 0, 0, 0).getTime(); // Wednesday

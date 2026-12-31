@@ -2,7 +2,7 @@
  * Windows 路径守卫直测(issue #190):保留名/非法字符/长路径三类拒因与
  * 大小写折叠比较。纯函数,全平台可跑。
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import {
   MAX_PATH_LENGTH,
   unquotedWin32DrivePath,

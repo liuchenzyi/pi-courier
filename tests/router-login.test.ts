@@ -9,7 +9,7 @@
  * A REAL LoginManager with a MOCK runtime factory is injected — no test
  * touches ~/.pi.
  */
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "bun:test";
 import type { AuthInteraction, Credential, CredentialInfo } from "@earendil-works/pi-ai";
 import { LoginManager, type LoginRuntime } from "../src/auth/headless-login";
 import { ConfigStore } from "../src/config";

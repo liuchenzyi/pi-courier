@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "bun:test";
 import { FallbackStreak, findModelMatch, nextFallbackTarget, sameModel, setModelByRef } from "../src/rpc/model-switch";
 import type { PiRpc } from "../src/rpc/pi-rpc";
 

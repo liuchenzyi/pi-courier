@@ -5,7 +5,7 @@
  * consumption is send-once-then-clear with per-room send failures tolerated
  * (the snapshot is a report of a dead process, not a delivery promise).
  */
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";

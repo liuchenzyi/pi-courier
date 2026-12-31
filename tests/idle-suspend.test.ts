@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "bun:test";
 import { ConfigStore, idleSuspendConfig } from "../src/config";
 import { setLocale, t } from "../src/i18n/index";
 import {
@@ -846,7 +846,7 @@ describe("IdleSuspendScheduler + real ProjectManager 集成 (issue #388 PR2)", (
 
     // next message spawns a fresh instance and clears the marker
     const next = await pm.getRpcForRoom(ROOM);
-    expect(next).toBe(rpcs[1]);
+    expect(next).toBe(rpcs[1] as never);
     expect(rpcs).toHaveLength(2);
     expect(pm.isSuspended(ROOM)).toBe(false);
 

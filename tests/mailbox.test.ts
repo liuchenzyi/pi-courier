@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { MAILBOX_MAX_ITEMS, RoomMailbox } from "../src/collab/mailbox";
 
 describe("RoomMailbox (spec #299 票05)", () => {

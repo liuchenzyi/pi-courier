@@ -8,7 +8,7 @@
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import type { MsgBridgeConfig } from "../src/types.js";
 
 /** 向导默认值全部可回车沿用的既有配置(language 定 zh,提示词断言随之)。 */

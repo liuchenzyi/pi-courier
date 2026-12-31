@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'fs';
 import { dirname, join } from 'path';
 import { resolveLayout } from '../src/paths';
@@ -24,7 +24,8 @@ describe('config', () => {
   });
 
   afterEach(() => {
-    process.env = { ...originalEnv };
+    for (const k of Object.keys(process.env)) if (!(k in originalEnv)) delete process.env[k];
+    Object.assign(process.env, originalEnv);
     rmSync(tmpDir, { recursive: true, force: true });
   });
 
@@ -367,7 +368,8 @@ describe('ConfigStore', () => {
   });
 
   afterEach(() => {
-    process.env = { ...originalEnv };
+    for (const k of Object.keys(process.env)) if (!(k in originalEnv)) delete process.env[k];
+    Object.assign(process.env, originalEnv);
     rmSync(tmpDir, { recursive: true, force: true });
   });
 

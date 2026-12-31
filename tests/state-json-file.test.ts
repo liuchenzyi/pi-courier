@@ -5,7 +5,7 @@
  * state — missing/corrupt → fallback, write failure → warn, atomic tmp+rename,
  * 0600/0700 permissions, missing directories auto-created.
  */
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "bun:test";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";

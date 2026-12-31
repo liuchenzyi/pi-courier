@@ -2,7 +2,7 @@
  * 共享优雅退出链(spec #247 票01):退出码参数化 + 释放顺序 + 重入守卫。
  * 全部注入 fake,不碰真实 process.exit / 信号监听。
  */
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "bun:test";
 import { createShutdownChain, type ShutdownChainDeps } from "../src/shutdown-chain";
 
 function makeDeps() {

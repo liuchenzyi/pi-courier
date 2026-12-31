@@ -5,7 +5,7 @@
  * the registry; the old copy-and-pin-equivalence bandage is retired (the
  * sample-set test below still guards both parsers' agreement).
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { AUDIT_EVENTS } from "../src/audit/audit-log";
 import { guestCommandVerdict } from "../src/auth/guest-policy";
 import { COMMAND_REGISTRY, commandPolicy, GUEST_READ_ONLY_DOC } from "../src/command-registry";

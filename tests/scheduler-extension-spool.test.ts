@@ -10,7 +10,7 @@
  * the one file no test imported (`extensions/scheduler.ts`, loaded by jiti from
  * source at every spawn — see the tooling commit that put it under tsc/biome).
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import { appendFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";

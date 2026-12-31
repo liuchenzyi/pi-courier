@@ -1,5 +1,5 @@
 import MarkdownIt from "markdown-it";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import type { PiRpc } from "../src/rpc/pi-rpc";
 import { appendStatusFooter, collectStatusFooter, formatContextWindow } from "../src/rpc/status-footer";
 

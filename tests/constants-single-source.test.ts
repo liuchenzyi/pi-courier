@@ -3,7 +3,7 @@
  * business constant now lives at its owner; these pins make the consumers'
  * output follow the owner's value instead of a drifted literal.
  */
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "bun:test";
 import { join } from "path";
 import { MAX_PAIRING_ATTEMPTS, PAIRING_BLOCK_MINUTES, ChallengeAuth } from "../src/auth/challenge-auth";
 import { adminCommandHelpText, handleAdminCommand } from "../src/auth/admin-commands";

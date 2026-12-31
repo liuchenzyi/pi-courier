@@ -216,17 +216,17 @@ export function signatureSummary(key: PublishedKey, report: Pick<KeyReport, "cro
 
 /** 本地密钥包的状态:在不在、权限如何、别人能不能读。 */
 export function keyBundleStatus(bundlePath: string): KeyBundleStatus {
-  let mode = "";
+  let mode: string;
   try {
     mode = (fs.statSync(bundlePath).mode & 0o777).toString(8).padStart(3, "0");
   } catch {
-    mode = "";
+    return { path: bundlePath, exists: false, mode: "", worldReadable: false };
   }
   return {
     path: bundlePath,
-    exists: mode !== "",
+    exists: true,
     mode,
-    worldReadable: process.platform !== "win32" && mode !== "" && (parseInt(mode, 8) & 0o077) !== 0,
+    worldReadable: process.platform !== "win32" && (parseInt(mode, 8) & 0o077) !== 0,
   };
 }
 

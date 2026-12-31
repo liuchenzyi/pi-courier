@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "bun:test";
 import { ConfigStore } from "../src/config";
 import { buildTurnReply } from "../src/rpc/message-router";
 import type { AssistantMessage } from "@earendil-works/pi-ai";

@@ -3,7 +3,7 @@
  * dataDir / stateDir 与派生路径的冻结表。输入全注入(platform/homedir/env),
  * 全程不读真实 HOME 与真实环境变量。
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { resolveLayout } from "../src/paths.js";
 
 describe("resolveLayout (linux)", () => {

@@ -4,7 +4,7 @@
  * 未连接抛『Matrix 未连接』)。MatrixError 用 SDK 类真实构造,不放松判定。
  */
 import { MatrixError } from "matrix-bot-sdk";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "bun:test";
 import type { MatrixClientPort } from "../src/transports/matrix-client.js";
 import { MatrixRoomOps } from "../src/transports/matrix-rooms.js";
 import { logger } from "../src/logger.js";

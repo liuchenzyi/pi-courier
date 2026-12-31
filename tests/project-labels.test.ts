@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { normalizeLabelKey, projectLabelOf, validateProjectLabel } from "../src/project-labels";
 
 describe("validateProjectLabel 判定边界(审计工程批 票21)", () => {

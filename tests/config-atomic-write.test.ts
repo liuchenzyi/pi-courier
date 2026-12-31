@@ -25,7 +25,7 @@
  * (config.test.ts 注释记载过 doMock('os') 的前科),fake 不会被触发:
  * calls===1 / warn 缺失会让断言显式变红,不会假绿。
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import {
   existsSync,
   lstatSync,
@@ -106,7 +106,8 @@ describe('saveConfig 原子写失败分支(short write / rename 回退)(sec-atom
   });
 
   afterEach(() => {
-    process.env = { ...originalEnv };
+    for (const k of Object.keys(process.env)) if (!(k in originalEnv)) delete process.env[k];
+    Object.assign(process.env, originalEnv);
     fsOverride.writeSync = undefined;
     fsOverride.renameSync = undefined;
     fsOverride.writeFileSync = undefined;

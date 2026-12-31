@@ -18,16 +18,16 @@
     "README.zh-CN.md"
   ],
   "scripts": {
-    "build": "bun scripts/clean-dist.mjs && bun x tsc",
+    "build": "bun scripts/clean-dist.mjs && bun scripts/build.mjs",
     "prepare": "bun run build",
     "postinstall": "bun scripts/ensure-crypto-native.mjs",
-    "watch": "bun x tsc --watch",
+    "watch": "bun scripts/build.mjs --watch",
     "clean": "bun scripts/clean-dist.mjs",
     "start": "bun dist/standalone.js",
-    "typecheck": "bun x tsc --noEmit && bun x tsc --noEmit -p tsconfig.test.json",
-    "test": "bun --bun x vitest run",
-    "lint": "bun x biome check src/ extensions/",
-    "lint:fix": "bun x biome check --fix src/ extensions/"
+    "typecheck": "bun check && bun check -p tsconfig.test.json",
+    "test": "bun test",
+    "lint": "bun lint --no-script src extensions",
+    "lint:fix": "bun lint --no-script --fix src extensions"
   },
   "keywords": [
     "pi-package",
@@ -67,12 +67,10 @@
     "@earendil-works/pi-coding-agent": ">=0.83"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.4.14",
     "@earendil-works/pi-ai": "^1.0.0",
     "@earendil-works/pi-coding-agent": "^1.0.0",
+    "@types/bun": "^1.5.0",
     "@types/node": "^25.6.2",
-    "fast-check": "^4.5.3",
-    "typescript": "^6.0.3",
-    "vitest": "^4.1.5"
+    "fast-check": "^4.5.3"
   }
 }

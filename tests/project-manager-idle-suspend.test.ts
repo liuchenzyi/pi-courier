@@ -1,7 +1,7 @@
 import { mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import * as path from "node:path";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "bun:test";
 import { ConfigStore } from "../src/config";
 import { setLocale, t } from "../src/i18n/index";
 import type { PiRpc } from "../src/rpc/pi-rpc";
@@ -1163,7 +1163,7 @@ describe("ProjectManager 评审修复回归 F2/F3/F4/F6", () => {
     await flushMicrotasks();
     expect(store.get().projects![ROOM]).toBeUndefined();
     startGate.resolve();
-    await expect(msg).resolves.toBe(defaultRpc);
+    await expect(msg).resolves.toBe(defaultRpc as unknown as PiRpc);
     await rm;
     expect(rpcs).toHaveLength(1);
     expect(rpcs[0]!.stop).toHaveBeenCalledTimes(1);
@@ -1540,7 +1540,7 @@ describe("ProjectManager 评审修复回归第二轮 F1/F2/F4/F8", () => {
     const wipe = pm.stopAll();
     await flushMicrotasks(12);
     // The default room resolves immediately while the wipe is still pending.
-    await expect(pm.getRpcForRoom("!dm:server")).resolves.toBe(defaultRpc);
+    await expect(pm.getRpcForRoom("!dm:server")).resolves.toBe(defaultRpc as unknown as PiRpc);
     stopGate.resolve();
     await wipe;
   });

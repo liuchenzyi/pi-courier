@@ -10,7 +10,7 @@
  * pi stdout、审计只落服务器名)、登录编排(发起/URL 转发/终局回执+审计/
  * busy 单飞拒绝/--timeout 解析与钳制)。
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { AUDIT_EVENTS } from "../src/audit/audit-log";
 import { handleSlashCommand, type McpCommandContext, type McpOrchestration, type SlashCommandContext } from "../src/rpc/command-map";
 import type { PiRpc } from "../src/rpc/pi-rpc";

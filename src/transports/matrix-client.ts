@@ -9,15 +9,17 @@
  * the SDK log facade; the real MatrixClient structurally satisfies the
  * port, so no wrapper class is needed.
  */
-import type { CryptoClient, ILogger, RoomCreateOptions } from "matrix-bot-sdk";
+import type { CryptoClient, ILogger, RoomCreateOptions, RustSdkCryptoStoreType } from "matrix-bot-sdk";
 import {
   DMs,
   LogService,
   MatrixClient,
   RustSdkCryptoStorageProvider,
-  RustSdkCryptoStoreType,
   SimpleFsStorageProvider,
 } from "matrix-bot-sdk";
+
+// matrix-bot-sdk 的 index.d.ts 导出该枚举，但运行时 JS 未导出；值对应 native StoreType.Sqlite。
+const RUST_SDK_CRYPTO_STORE_SQLITE = 0 as RustSdkCryptoStoreType;
 import { errorMessage } from "../errors.js";
 import { logger } from "../logger.js";
 
@@ -182,7 +184,7 @@ export function createMatrixClient(config: MatrixClientConfig, paths?: MatrixSto
   let cryptoProvider: RustSdkCryptoStorageProvider | undefined;
   if (config.encryption !== false) {
     try {
-      cryptoProvider = new RustSdkCryptoStorageProvider(paths.cryptoDir, RustSdkCryptoStoreType.Sqlite);
+      cryptoProvider = new RustSdkCryptoStorageProvider(paths.cryptoDir, RUST_SDK_CRYPTO_STORE_SQLITE);
       logger.info("[Matrix] E2EE crypto storage enabled (Rust/SQLite)");
     } catch (err) {
       // The Rust binding is loaded by matrix-bot-sdk at import time, so a

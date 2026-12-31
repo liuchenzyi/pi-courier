@@ -6,7 +6,7 @@
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import { HEARTBEAT_INTERVAL_SECONDS_DEFAULT, heartbeatIntervalSeconds } from "../src/config";
 import { diskFreeBytes } from "../src/resilience/disk-free";
 import { Heartbeat } from "../src/resilience/heartbeat";
@@ -50,7 +50,7 @@ describe("heartbeat 写侧(spec #247 票02)", () => {
     );
   });
 
-  it("原子写无残留 tmp,文件 0600、目录 0700(POSIX)", { skip: process.platform === "win32" }, () => {
+  it.skipIf(process.platform === "win32")("原子写无残留 tmp,文件 0600、目录 0700(POSIX)", () => {
     const heartbeat = new Heartbeat(fakeDeps());
     heartbeat.writeHeartbeat();
 

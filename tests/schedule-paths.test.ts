@@ -4,7 +4,7 @@
  * `!` and `:`, and `:` is not legal in a Windows file name at all — that is how
  * every dedicated-room scheduler request disappeared on windows-latest.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { join } from "node:path";
 import { instanceFileName, instanceInboxFile, instanceKeyOfFileName, schedulePaths } from "../src/schedule/schedule-paths";
 

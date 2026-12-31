@@ -3,7 +3,7 @@
  * surface — order, preAuth flags, ledger consumption and rpc laziness are
  * pinned here so future stages can't silently break the invariants.
  */
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "bun:test";
 import type { PiRpc } from "../src/rpc/pi-rpc";
 import { makeMsg, makeRouterFixture } from "./helpers";
 

@@ -5,7 +5,7 @@
  *  - slashCommands 域条目与 command-map 的 case 域对齐(抽查)。
  * 表是唯一声明点:加命令先登记(stage 在此声明),本测试保证声明不落空。
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { COMMAND_REGISTRY, type CommandPipelineStage } from "../src/command-registry.js";
 import { makeRouterFixture, makeFakeRpc } from "./helpers.js";
 

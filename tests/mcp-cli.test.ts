@@ -5,7 +5,7 @@
  * 超时兜底、login 逐行上抛与 --timeout 钳制。
  * 假件结构仿 tests/update-upgrade.test.ts 的 FakeChild 先例。
  */
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "bun:test";
 import {
   addServer,
   listServers,

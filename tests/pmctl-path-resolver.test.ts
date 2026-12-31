@@ -5,7 +5,7 @@
  */
 import * as os from "node:os";
 import * as path from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { ConfigStore } from "../src/config.js";
 import { PmctlController } from "../src/rpc/pmctl-controller.js";
 import type { ProjectManager } from "../src/rpc/project-manager.js";

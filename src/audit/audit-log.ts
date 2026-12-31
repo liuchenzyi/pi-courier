@@ -136,7 +136,7 @@ export class AuditLog {
   /** Size-based rotation: current → .1 → .2 (…→ .keep), the oldest sibling
    *  falls off the cliff by rename-overwrite. Absent files shift silently. */
   private rotateIfNeeded(): void {
-    let size = 0;
+    let size: number;
     try {
       size = fs.statSync(this.filePath).size;
     } catch {

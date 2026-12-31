@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "bun:test";
 import { handleSlashCommand, type SlashCommandContext } from "../src/rpc/command-map.js";
 import type { PiRpc } from "../src/rpc/pi-rpc.js";
 import { REFUSED } from "../src/rpc/stage-verdict.js";

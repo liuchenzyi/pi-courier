@@ -4,7 +4,7 @@
  * queue_update events (the same path production uses), the restart is fired
  * through PiRpc.onRestarted, and only the transport/rpc boundaries are fake.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import type { MessageRouter } from "../src/rpc/message-router";
 import type { PiRpc } from "../src/rpc/pi-rpc";
 import type { ProjectManager } from "../src/rpc/project-manager";

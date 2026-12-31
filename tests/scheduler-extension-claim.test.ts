@@ -6,7 +6,7 @@
  * room talking to one shared session for an hour looks like — and refusing it is
  * what made "every 30 minutes" impossible in exactly that session.
  */
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";

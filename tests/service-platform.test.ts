@@ -3,7 +3,7 @@
  * 2026-10-13): the decision itself lives in systemd-hint (pure, parameterized
  * on the platform), the refusal copy is i18n'd — both locales pinned here.
  */
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "bun:test";
 import { serviceManagementSupported } from "../src/systemd-hint.js";
 import { setLocale, t } from "../src/i18n/index.js";
 

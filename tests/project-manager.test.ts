@@ -1,7 +1,7 @@
 import * as path from "node:path";
 import { mkdtempSync, realpathSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import { ConfigStore, attachmentsDirectory } from "../src/config";
 import { logger } from "../src/logger";
 import { PiRpc } from "../src/rpc/pi-rpc";
@@ -581,7 +581,7 @@ describe("ProjectManager.suspendProjectIfIdle", () => {
     expect(rpcs).toHaveLength(2);
     expect(pm.isRunning("!a:s")).toBe(true);
     expect(pm.isSuspended("!a:s")).toBe(false);
-    expect(after).toBe(rpcs[1]);
+    expect(after).toBe(rpcs[1] as unknown as PiRpc);
   });
 
   it("resume clears the marker without spawning; list semantics follow", async () => {
@@ -610,7 +610,7 @@ describe("ProjectManager.suspendProjectIfIdle", () => {
     const { pm, rpcs } = makePM({ "!a:s": { name: "alpha", workdir: "/w/alpha" } });
     expect(pm.runningRpcForRoom("!a:s")).toBeUndefined();
     await pm.getRpcForRoom("!a:s");
-    expect(pm.runningRpcForRoom("!a:s")).toBe(rpcs[0]);
+    expect(pm.runningRpcForRoom("!a:s")).toBe(rpcs[0] as unknown as PiRpc);
   });
 
   it("isRoomBusy: streaming, queued, and unreadable states", async () => {    const { pm, rpcs } = makePM({ "!a:s": { name: "alpha", workdir: "/w/alpha" } });
@@ -714,7 +714,7 @@ describe("ProjectManager.suspendProjectIfIdle", () => {
     // session dir, and never a still-running instance dropped from the map.
     expect(rpcs[0].stop).toHaveBeenCalledTimes(1);
     expect(rpcs).toHaveLength(2);
-    expect(after).toBe(rpcs[1]);
+    expect(after).toBe(rpcs[1] as unknown as PiRpc);
     expect(pm.isRunning("!a:s")).toBe(true);
     expect(pm.isSuspended("!a:s")).toBe(false);
   });
@@ -739,7 +739,7 @@ describe("ProjectManager.suspendProjectIfIdle", () => {
     const fresh = await pm.getRpcForRoom("!a:s");
     await second;
     expect(pm.isRunning("!a:s")).toBe(true); // public API only (CI typecheck)
-    expect(fresh).toBe(rpcs[1]);
+    expect(fresh).toBe(rpcs[1] as unknown as PiRpc);
     expect(rpcs).toHaveLength(2); // still exactly one spawn
   });
 
@@ -818,7 +818,7 @@ describe("ProjectManager.suspendProjectIfIdle", () => {
     const after = await message;
     // The respawn ran with the FRESH entry (re-read after the gate), not the
     // entry captured before the wait: new workdir, new session-dir decision.
-    expect(after).toBe(rpcs[1]);
+    expect(after).toBe(rpcs[1] as unknown as PiRpc);
     expect(spawnOpts[1].cwd).toBe("/w/new");
     expect(store.get().projects!["!a:s"].workdir).toBe("/w/new");
     // Review round 3, blocking item 2: mv's late entry-delete must not have
@@ -923,7 +923,7 @@ describe("ProjectManager.suspendProjectIfIdle", () => {
     // The message waited for the WHOLE window (no turn started inside it) and
     // then spawned exactly one fresh instance.
     expect(rpcs).toHaveLength(2);
-    expect(after).toBe(rpcs[1]);
+    expect(after).toBe(rpcs[1] as unknown as PiRpc);
     // The fresh instance cleared the suspension marker by design (a running
     // process is the end of any suspension — same as the serialize test above).
     expect(pm.isSuspended("!a:s")).toBe(false);
@@ -944,7 +944,7 @@ describe("ProjectManager.suspendProjectIfIdle", () => {
     expect(pm.isSuspended("!a:s")).toBe(false);
     expect(pm.isSuspending("!a:s")).toBe(false); // gate released
     // A message behind the busy release proceeds normally on the SAME instance.
-    expect(await pm.getRpcForRoom("!a:s")).toBe(rpcs[0]);
+    expect(await pm.getRpcForRoom("!a:s")).toBe(rpcs[0] as unknown as PiRpc);
   });
 
   it("suspendProjectIfIdle: unreadable state is the safe busy refusal, gate released", async () => {

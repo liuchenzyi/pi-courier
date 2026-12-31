@@ -6,7 +6,7 @@
  * `~` expansion, a relative path resolving somewhere unexpected, and the shell
  * shapes that carry a path without looking like one.
  */
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";

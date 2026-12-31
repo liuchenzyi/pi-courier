@@ -9,7 +9,7 @@
  * 白盒缝(先例 pi-rpc-send.test.ts):注入 fake client,手动触发捕获到的
  * 事件 listener;时序用 fake timers 推进,不真实等待。
  */
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "bun:test";
 import { COMPACT_WAIT_TIMEOUT_MS, PiRpc } from "../src/rpc/pi-rpc";
 
 const COMPACTION_RESULT = { tokensBefore: 12345, summary: "压缩摘要", estimatedTokensAfter: 2345 };
@@ -56,11 +56,11 @@ describe("PiRpc.compact 双源等待(票 #219)", () => {
     const { rpc, client } = withFakeClient();
     const outcomePromise = rpc.compact();
     const outcome = await outcomePromise;
-    expect(outcome).toEqual({ kind: "ok", result: COMPACTION_RESULT });
+    expect(outcome as unknown).toEqual({ kind: "ok", result: COMPACTION_RESULT });
     // 迟到事件(慢路径通道)不得改变已定的结果
     client.fire(compactionEnd({ result: { tokensBefore: 1, summary: "x" } }));
     expect(client.unsub).toHaveBeenCalled();
-    expect(await outcomePromise).toEqual({ kind: "ok", result: COMPACTION_RESULT });
+    expect((await outcomePromise) as unknown).toEqual({ kind: "ok", result: COMPACTION_RESULT });
   });
 
   it("慢路径:应答 30s Timeout reject 被吞,compaction_end 事件收尾 ok", async () => {
@@ -70,7 +70,7 @@ describe("PiRpc.compact 双源等待(票 #219)", () => {
     const outcomePromise = rpc.compact();
     await Promise.resolve(); // 让 reject 分支跑完(catch 吞掉)
     client.fire(compactionEnd());
-    expect(await outcomePromise).toEqual({ kind: "ok", result: COMPACTION_RESULT });
+    expect((await outcomePromise) as unknown).toEqual({ kind: "ok", result: COMPACTION_RESULT });
   });
 
   it("事件带 errorMessage → failed + 原始消息", async () => {

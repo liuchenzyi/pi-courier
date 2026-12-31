@@ -5,7 +5,7 @@
  * failing to load). Any other construction failure propagates loudly, and
  * non-Error rejections render readable in the log.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -27,9 +27,6 @@ vi.mock("matrix-bot-sdk", async (importOriginal) => {
   return {
     ...actual,
     RustSdkCryptoStorageProvider: FakeRustSdkCryptoStorageProvider,
-    // The enum is a types-only re-export on some builds — the mocked ctor
-    // ignores its arguments, any placeholder satisfies the import.
-    RustSdkCryptoStoreType: { Sqlite: 1 },
   };
 });
 

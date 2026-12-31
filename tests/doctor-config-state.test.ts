@@ -12,7 +12,7 @@ import * as fs from "node:fs";
 import * as nodeOs from "node:os";
 import * as path from "node:path";
 import { spawn, spawnSync } from "node:child_process";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import { setRuntimeLayoutForTests } from "../src/config.js";
 import { collectFixActions } from "../src/doctor/checks.js";
 import { runFixes, resolvedCheckIds } from "../src/doctor/fix.js";
@@ -39,7 +39,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  process.env = savedEnv;
+  for (const k of Object.keys(process.env)) if (!(k in savedEnv)) delete process.env[k];
+  Object.assign(process.env, savedEnv);
   setRuntimeLayoutForTests(undefined);
   vi.restoreAllMocks();
   fs.rmSync(home, { recursive: true, force: true });

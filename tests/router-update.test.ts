@@ -6,7 +6,7 @@
  * 状态机分支归 tests/update-orchestrator.test.ts,命令层委托归
  * tests/command-map-update.test.ts。
  */
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "bun:test";
 import { ChallengeAuth } from "../src/auth/challenge-auth";
 import { ConfigStore } from "../src/config";
 import type { PiRpc } from "../src/rpc/pi-rpc.js";

@@ -9,7 +9,7 @@
 import { mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import * as path from "node:path";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "bun:test";
 import { ConfigStore, IDLE_SUSPEND_MINUTES_DEFAULT, idleSuspendConfig } from "../src/config";
 import { setLocale, t } from "../src/i18n/index";
 import {

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "bun:test";
 import { EncryptedRoomUnsupportedError, MatrixProvider } from "../src/transports/matrix.js";
 import type { MatrixClientPort } from "../src/transports/matrix-client.js";
 import { fakeMatrixClient } from "./matrix-fakes.js";

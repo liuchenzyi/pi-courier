@@ -775,7 +775,7 @@ export class MatrixProvider {
       // 统一包装成下载失败回执。
       if (err instanceof AttachmentTooLargeError) throw err;
       if (err instanceof Error && (err.name === "AbortError" || err.name === "TimeoutError")) {
-        throw new Error(t("attach.downloadTimeout", { seconds: DOWNLOAD_TIMEOUT_MS / 1000 }));
+        throw new Error(t("attach.downloadTimeout", { seconds: DOWNLOAD_TIMEOUT_MS / 1000 }), { cause: err });
       }
       throw err;
     } finally {

@@ -3,7 +3,7 @@
  * event_id → excerpt with FIFO eviction at 50 entries per room. Pure module —
  * no I/O, no Matrix dependency.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { createQuoteCache, MAX_ROOMS, toExcerpt } from "../src/quote-cache";
 
 describe("quote cache", () => {

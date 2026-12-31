@@ -4,7 +4,7 @@
  * strictly ahead of the moment it was computed from (a scheduler that can return
  * "now" would spin the clock loop forever).
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import * as fc from "fast-check";
 import { nextAfter, parseCron, validateCron } from "../src/cron/cron";
 

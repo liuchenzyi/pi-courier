@@ -12,7 +12,7 @@
  * test filesystem can never materialize. The thing under test here is the
  * platform gate, not the layout (paths.test.ts owns that matrix).
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "fs";
 import { join } from "path";
 import { resolveLayout } from "../src/paths.js";
@@ -32,7 +32,8 @@ describe("loadConfig permission self-check vs platform", () => {
   afterEach(() => {
     Object.defineProperty(process, "platform", platformDescriptor);
     vi.restoreAllMocks();
-    process.env = { ...originalEnv };
+    for (const k of Object.keys(process.env)) if (!(k in originalEnv)) delete process.env[k];
+    Object.assign(process.env, originalEnv);
     rmSync(tmpDir, { recursive: true, force: true });
   });
 

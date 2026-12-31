@@ -21,7 +21,7 @@ import { execFileSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import { runWatchdogCore } from "../deploy/watchdog/watchdog-core.mjs";
 
 const SCRIPT = path.resolve(__dirname, "../deploy/watchdog/watchdog-windows.ps1");

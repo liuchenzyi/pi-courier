@@ -2,7 +2,7 @@
  * L3 资源水位守门(spec #247 票04):软告警/恢复翻转去重、启动期与运行期
  * 硬阈值、堆水位翻转。全部注入 fake 磁盘/堆/时钟,不碰真实磁盘。
  */
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "bun:test";
 import {
   DISK_HARD_MB_DEFAULT,
   DISK_SOFT_MB_DEFAULT,

@@ -1,7 +1,7 @@
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { ConfigStore, loadConfig, saveConfig, setRuntimeLayoutForTests } from "../src/config";
 import { resolveLayout } from "../src/paths";
 
@@ -9,7 +9,7 @@ import { resolveLayout } from "../src/paths";
  * issue #383 回归:测试进程绝不写真实用户配置。
  *
  * v1.9.0 的 router-livecard 夹具漏传内存 store,`update()` 走默认 saveConfig,
- * 一次 vitest run 就把开发机真实 `~/.config/pi-courier/pi-courier.json`
+ * 一次测试运行 就把开发机真实 `~/.config/pi-courier/pi-courier.json`
  * 覆盖成夹具内容。这里锁死两条写路径的外部行为:
  * - 未钉临时布局:update()/saveConfig() 必须抛错(且不是被 update 吞掉的 warn);
  * - 钉了临时布局:写盘照常落到临时目录;
@@ -36,8 +36,8 @@ function pinTempLayout(): string {
 }
 
 describe("测试配置写盘守卫(issue #383)", () => {
-  it("Vitest 进程确实带 VITEST 标记(守卫前提)", () => {
-    expect(process.env.VITEST).toBeTruthy();
+  it("bun test 进程确实带 NODE_ENV=test 标记(守卫前提)", () => {
+    expect(process.env.NODE_ENV).toBe("test");
   });
 
   it("未钉布局 + 默认 persist:update() 直接抛错,不被容错分支吞成 warn", () => {

@@ -4,7 +4,7 @@
  * throws into the caller, consecutive-failure counting surfaces ONE degraded
  * notice per threshold window, rotation keeps current + N siblings.
  */
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "bun:test";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";

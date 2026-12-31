@@ -4,7 +4,7 @@
  * /new linkage (opt-in, card BEFORE the switch, fail-open on errors) and
  * the management-room CC in multi-project mode.
  */
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "bun:test";
 import type { PiRpc } from "../src/rpc/pi-rpc";
 import { RecapBusyError, RecapLedger, recapCardTitle, recapCcPrefix, recapPromptText, renderRecapCard } from "../src/rpc/recap";
 import { ConfigStore } from "../src/config";

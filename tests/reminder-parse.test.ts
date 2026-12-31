@@ -3,7 +3,7 @@
  * wall-clock HH:MM (today→tomorrow rollover), ISO. Every case pins the exact
  * epoch ms against a fixed `now`, so DST/ TZ surprises surface as failures.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { formatReminderTime, parseReminderTime } from "../src/reminders/reminder-parse";
 
 // 2026-10-08 10:00:00 local — arbitrary but fixed.

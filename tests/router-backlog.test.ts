@@ -4,7 +4,7 @@
  * auto 模式、授权门控与 per-room 隔离全在本文件钉死。rpc/授权边界 fake,
  * 其余全真。
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import { ConfigStore } from "../src/config";
 import type { MessageRouter } from "../src/rpc/message-router";
 import type { PiRpc } from "../src/rpc/pi-rpc";

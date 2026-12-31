@@ -9,7 +9,7 @@
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import { setRuntimeLayoutForTests } from "../src/config.js";
 import type { DoctorShellIO } from "../src/doctor/shell.js";
 import { doctorShell } from "../src/doctor/shell.js";

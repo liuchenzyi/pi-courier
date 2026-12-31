@@ -5,7 +5,7 @@
  * execution, /login family, /pmctl rm, /reload. Plus the #124 injection
  * source labels (attachment header + quote prefix) as pure-function pins.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import { redactLoginDetail } from "../src/rpc/command-dispatch";
 import { withAttachmentPrefix, withQuotePrefix } from "../src/rpc/message-router";
 import { makeMsg, makeRouterFixture } from "./helpers";

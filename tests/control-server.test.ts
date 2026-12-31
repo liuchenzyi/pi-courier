@@ -1,7 +1,7 @@
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "bun:test";
 import type { ControlSession } from "../src/control/protocol";
 import type { HandlerResult } from "../src/control/send-files";
 import { startControlServer } from "../src/control/server";

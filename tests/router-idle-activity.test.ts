@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "bun:test";
 import { ConfigStore, idleSuspendConfig } from "../src/config";
 import { setLocale } from "../src/i18n/index";
 import { IdleSuspendScheduler } from "../src/rpc/idle-suspend";

@@ -12,7 +12,7 @@
  *
  * 覆盖 spec Testing Decisions ①-⑬,见各 it 标题编号。
  */
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "bun:test";
 import * as fs from "node:fs";
 import { ConfigStore } from "../src/config";
 import type { MessageRouterDeps } from "../src/rpc/message-router";

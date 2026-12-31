@@ -2,7 +2,7 @@
  * /model 切换回执(issue #344):成功回执必须带上厂商,不能只回裸模型 id。
  * 只测命令层外部行为 —— 回执文案;setModel 调用参数原样。
  */
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "bun:test";
 import type { PiRpc } from "../src/rpc/pi-rpc";
 import { makeMsg, makeRouterFixture } from "./helpers";
 

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { buildProjectWelcome } from "../src/project-welcome";
 
 /** Pure copy-assembly tests for the project-welcome card (spec #208 票2).

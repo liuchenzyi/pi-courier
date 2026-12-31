@@ -3,7 +3,7 @@
  * 登录行解析器。全部直给字符串/假数据,不 spawn、不连网。
  * 钉住的 pi 1.0.0 文案 fixture 与 src/mcp/mcp-formatters.ts 头注释同源。
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { setLocale } from "../src/i18n/index.js";
 import {
   createLoginLineParser,

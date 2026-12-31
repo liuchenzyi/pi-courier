@@ -4,7 +4,7 @@
  * fixture's sendReply — the full loop (command → disk → timer → room) is
  * under test, not a mock of either end.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";

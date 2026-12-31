@@ -287,7 +287,7 @@ export default function register(pi: PiApi): void {
 /** Wait for this uuid's line in the bridge's ack mailbox. */
 async function waitForAck(acksFile: string, uuid: string): Promise<{ ok: boolean; text: string } | undefined> {
   const deadline = Date.now() + ACK_WAIT_MS;
-  let offset = 0;
+  let offset: number;
   try {
     offset = fs.statSync(acksFile).size;
   } catch {

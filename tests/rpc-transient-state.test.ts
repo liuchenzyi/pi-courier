@@ -5,7 +5,7 @@
  * queue-lost hook (stage 1) keeps firing before the empty reaches the disk
  * hook, so a subprocess restart both notifies and un-persists in one pass.
  */
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "bun:test";
 import type { PiRpc } from "../src/rpc/pi-rpc";
 import { RpcTransientState } from "../src/rpc/rpc-transient-state";
 

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "bun:test";
 import { ConfigStore } from "../src/config.js";
 import { createStartupState, runStartupHeals } from "../src/startup-state.js";
 import type { RoomOps } from "../src/transports/interface.js";

@@ -3,7 +3,7 @@
  * 非零退出码、通知限时、重入单飞、兜底不成为二次崩溃源、两类事件同链。
  * 全部注入 fake,不碰真实 process 事件监听。
  */
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "bun:test";
 import {
   createCrashGuard,
   CRASH_EXIT_CODE,

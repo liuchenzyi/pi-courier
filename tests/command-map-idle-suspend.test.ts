@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "bun:test";
 import { setLocale, t } from "../src/i18n/index";
 import { handleSlashCommand } from "../src/rpc/command-map";
 import type { PiRpc } from "../src/rpc/pi-rpc";

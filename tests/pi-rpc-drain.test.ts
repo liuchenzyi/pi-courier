@@ -7,7 +7,7 @@
  * (超时兜底照杀 —— 进程终究要重启)。白盒:client/inFlight 为私有,
  * 仿照 pi-rpc-send.test.ts 的注入模式。
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { PiRpc, RESTART_DRAIN_TIMEOUT_MS } from "../src/rpc/pi-rpc";
 
 function withFakeClient(client: Record<string, unknown>): PiRpc {

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { buildLogFilterArgs } from "../src/log-filter";
 
 const labels = ["ai-api", "www", "MyApp"];

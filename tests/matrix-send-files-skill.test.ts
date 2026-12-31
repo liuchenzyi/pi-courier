@@ -1,6 +1,6 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { schedulerSkillsDir } from "../src/schedule/schedule-paths";
 
 const skillDir = path.join(process.cwd(), "skills", "matrix-send-files");

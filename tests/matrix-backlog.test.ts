@@ -3,7 +3,7 @@
  * 内存台账 fake —— 只钉 transport 的裁决面(谁算积压、谁维持丢弃、replayed
  * 标记与记账时机)。台账自身的磁盘语义在 event-ledger.test.ts。
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import { MatrixProvider } from "../src/transports/matrix.js";
 import type { MatrixClientPort } from "../src/transports/matrix-client.js";
 import type { EventLedger } from "../src/transports/event-ledger.js";

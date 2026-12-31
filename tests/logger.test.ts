@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "bun:test";
 import { createLogger, parseLogLevel, suppressLogLines } from "../src/logger.js";
 import { captureConsole } from "./helpers";
 

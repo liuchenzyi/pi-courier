@@ -4,7 +4,7 @@
  * 白盒:fake 客户端直塞私有槽(先例:pi-rpc-send/drain 测试),不真拉起
  * pi —— start 以 spy 顶替,监听器保留路径由 restartInternal 既有机制验证。
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import { PiRpc, respawnBackoffMs } from "../src/rpc/pi-rpc";
 
 interface FakeClient {

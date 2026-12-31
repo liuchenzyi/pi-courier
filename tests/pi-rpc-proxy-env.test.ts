@@ -9,7 +9,7 @@
  * 可能预置真实代理变量(如 http_proxy),六个代理键用例前清空、用例后
  * 还原 —— 样板在 ./proxy-env-fixture.js 共享(先例:proxy-apply.test.ts)。
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import { PiRpc, type PiRpcOptions } from "../src/rpc/pi-rpc";
 import { clearProxyEnv, PROXY_ENV_KEYS, restoreProxyEnv, saveProxyEnv } from "./proxy-env-fixture.js";
 

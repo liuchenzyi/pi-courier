@@ -7,7 +7,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import * as fc from "fast-check";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { AttachmentStore, type MediaSource } from "../src/transports/attachments.js";
 import { createEventTranslator, classifyMessageContent, extractUsername, stripBotMention, stripReplyFallback, wasBotMentioned } from "../src/transports/matrix-events.js";
 import { createQuoteCache } from "../src/quote-cache.js";

@@ -4,7 +4,7 @@
  * untrusted × representative commands), the pairing regression (guests
  * never get a challenge), and the trusted-only room mode overriding tiers.
  */
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "bun:test";
 import { ChallengeAuth } from "../src/auth/challenge-auth";
 import type { PiRpc } from "../src/rpc/pi-rpc";
 import { makeMsg, makeRouterFixture } from "./helpers";

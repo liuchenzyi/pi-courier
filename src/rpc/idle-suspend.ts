@@ -291,7 +291,7 @@ export class IdleSuspendScheduler {
           this.notified.add(roomId);
           return this.announce(roomId, minutes);
         };
-    let result: AutoSuspendOutcome = "failed";
+    let result: AutoSuspendOutcome;
     try {
       const autoOpts = beforeStop ? { beforeStop, shouldContinue } : { shouldContinue };
       const autoPromise: Promise<AutoSuspendOutcome> = Promise.resolve()

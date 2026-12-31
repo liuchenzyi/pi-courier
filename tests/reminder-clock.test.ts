@@ -4,7 +4,7 @@
  * end to end — including the crash-restart path (a brand-new clock over the
  * same file must re-arm everything and catch up late ones with a note).
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";

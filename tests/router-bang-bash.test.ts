@@ -5,7 +5,7 @@
  *  - /bashstop:在跑记账的列出 + abortBash 全停 + 销账
  *  - formatBashReply 的统一回帖形态
  */
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "bun:test";
 import { ConfigStore } from "../src/config";
 import {
   createBashTracker,

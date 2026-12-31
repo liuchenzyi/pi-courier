@@ -6,7 +6,7 @@
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import { AuditLog } from "../src/audit/audit-log";
 import { JsonStateFile } from "../src/state/json-file";
 import { AttachmentStore } from "../src/transports/attachments";

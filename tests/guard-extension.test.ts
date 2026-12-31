@@ -5,7 +5,7 @@
  * bridge passes in the environment actually reach the policy, and a call that
  * crosses the boundary comes back blocked with a reason the model can act on.
  */
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "bun:test";
 import { realpathSync, mkdirSync, mkdtempSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";

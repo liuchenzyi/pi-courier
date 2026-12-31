@@ -10,7 +10,7 @@
  * 白盒缝(先例 pi-rpc-send.test.ts):注入 fake client(记录 stdin 写行、
  * 捕获事件 listener);时序用 fake timers,不真实等待。
  */
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "bun:test";
 import { BashTimeoutError, PiRpc } from "../src/rpc/pi-rpc";
 
 const BASH_RESULT = { output: "hello", exitCode: 0, cancelled: false, truncated: false };

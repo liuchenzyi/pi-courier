@@ -7,7 +7,7 @@
  * sentence for the others sent the next reader to the room's permission list
  * (review #387).
  */
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { setLocale } from "../src/i18n";
 import { fireScheduledTask } from "../src/schedule/schedule-fire";
 import type { ScheduledTask } from "../src/schedule/task-store";

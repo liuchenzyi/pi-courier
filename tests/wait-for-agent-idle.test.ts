@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "bun:test";
 import { waitForAgentIdle } from "../src/rpc/command-map.js";
 
 describe("waitForAgentIdle(轮询,不吃 agent_settled 竞态)", () => {

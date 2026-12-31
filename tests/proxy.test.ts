@@ -3,7 +3,7 @@
  * 大小写变量、scheme 白名单、来源标记、非法输入全部集中在这里锁定。
  * 决策规则只存在于 src/proxy.ts —— 本文件是它的行为规格。
  */
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "bun:test";
 import { setLocale } from "../src/i18n/index.js";
 import { proxyChildEnv, redactProxyUrl, resolveProxySettings } from "../src/proxy.js";
 

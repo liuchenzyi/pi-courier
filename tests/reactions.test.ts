@@ -3,7 +3,7 @@
  * 1️⃣…🔟 与裸数字双形态、未知 key。这是两条确认流共用的唯一映射点——
  * 换表情符号或加新映射只动 reactions.ts 一处,测试以字面量为锚。
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import {
   REACTION_APPROVE,
   REACTION_REJECT,

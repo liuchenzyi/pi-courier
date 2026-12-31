@@ -246,6 +246,7 @@ export async function staleCliPathFix(ctx: DoctorContext): Promise<FixActionBody
             path: configPath,
             message: err instanceof Error ? err.message : String(err),
           }),
+          { cause: err },
         );
       }
       let parsed: Record<string, unknown>;

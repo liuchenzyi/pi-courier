@@ -4,7 +4,7 @@
  * 的时序细节在 pi-rpc-compact.test.ts,这里只测命令层的外部行为 —— 回复
  * 什么文案、顺序如何。
  */
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "bun:test";
 import { makeMsg, makeRouterFixture } from "./helpers";
 
 async function sendCompact(text = "/compact") {

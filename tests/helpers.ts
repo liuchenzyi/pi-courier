@@ -9,7 +9,7 @@
  * projectManager, extra) keep file-specific fakes local instead of growing
  * the factory's interface for one-off cases.
  */
-import { vi } from "vitest";
+import { vi } from "bun:test";
 import { type AuditEntry } from "../src/audit/audit-log";
 import { ChallengeAuth } from "../src/auth/challenge-auth";
 import { ConfigStore } from "../src/config";

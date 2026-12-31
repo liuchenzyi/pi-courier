@@ -10,7 +10,7 @@
  * 不断言内部状态。时间线节流用 fake timers（workflowProgressCardThrottleMs=1）。
  */
 import * as fc from "fast-check";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import type { AssistantMessage } from "@earendil-works/pi-ai";
 import { ConfigStore } from "../src/config";
 import type { MessageRouterDeps } from "../src/rpc/message-router";

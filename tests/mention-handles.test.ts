@@ -6,7 +6,7 @@
  * this project is full of `@Override`, `@matrix-org/scopes` and `@0x1f`, and a
  * bridge that tags strangers for every `@thing` gets muted by its first room.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { extractHandles, resolveHandles, mentionPrefix, MAX_HANDLE_MENTIONS } from "../src/mentions/handles.js";
 
 describe("extractHandles", () => {

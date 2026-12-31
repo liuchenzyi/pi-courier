@@ -4,7 +4,7 @@
  * 消费纪律、房间销账、24h TTL 装载、磁盘形状。端到端注入链路另见
  * router-attachments.test.ts(经 router 全管道)。
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";

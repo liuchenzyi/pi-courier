@@ -3,7 +3,7 @@
  * 收敛、拒绝身份语义、索引越界 —— 全走公共 API(store 注入真件,落盘形状
  * 即 config.collab 的向后兼容契约)。
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { ConfigStore } from "../src/config.js";
 import { ClaimLedger } from "../src/collab/claim-ledger.js";
 

@@ -8,7 +8,7 @@
  * private) and assert the exact wire command and error propagation, including
  * the removal of the old error-message-sniffing steer fallback.
  */
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "bun:test";
 import { PiRpc } from "../src/rpc/pi-rpc";
 
 type SendMock = ReturnType<typeof vi.fn>;

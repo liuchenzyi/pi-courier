@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from "bun:test";
 import { detectSystemLanguage, parseLocaleValue } from '../src/i18n/detect';
 import { getLocale, setLocale, t } from '../src/i18n/index';
 import { isCancelInput } from '../src/i18n/parse';

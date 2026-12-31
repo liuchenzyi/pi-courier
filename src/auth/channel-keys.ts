@@ -68,7 +68,7 @@ export async function migrateAliasChannelKeys<T extends ChannelEntryLike>(
 
   for (const alias of aliasKeys) {
     const entry = next[alias]!;
-    let roomId: string | null = null;
+    let roomId: string | null;
     try {
       roomId = await resolve(alias);
     } catch {
@@ -109,7 +109,7 @@ export async function normalizeChannelArgument(text: string, resolve: ResolveRoo
   const parts = text.trim().split(/\s+/);
   const target = parts[1];
   if (!target?.startsWith("#")) return text;
-  let roomId: string | null = null;
+  let roomId: string | null;
   try {
     roomId = await resolve(target);
   } catch {

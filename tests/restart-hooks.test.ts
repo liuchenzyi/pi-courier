@@ -2,7 +2,7 @@
  * RpcRestartHooks 键控注册表测试(#354,评审卡4):once 幂等、不同键各自
  * 入列、触发时按登记序广播、跨 rpc 互不串。
  */
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "bun:test";
 import type { PiRpc } from "../src/rpc/pi-rpc.js";
 import { RpcRestartHooks } from "../src/rpc/restart-hooks.js";
 

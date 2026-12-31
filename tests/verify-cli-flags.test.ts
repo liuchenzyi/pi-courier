@@ -9,7 +9,7 @@ import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { generateKeyPairSync } from "node:crypto";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { parseVerifyArgs } from "../src/verify/cli-flags.js";
 import { runBootstrap } from "../src/verify/bootstrap-runner.js";
 

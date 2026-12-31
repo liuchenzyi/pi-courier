@@ -55,7 +55,7 @@ export function setRuntimeLayoutForTests(layout: Layout | undefined, homedir?: s
 }
 
 /**
- * 配置目录/文件路径按「首次调用」惰性定格(而非模块加载时):vitest 的
+ * 配置目录/文件路径按「首次调用」惰性定格(而非模块加载时):bun test 的
  * homedir mock 在静态 import 之后才注册,模块加载即定格会让测试读写真实
  * 用户配置(CI 跨文件污染 + 开发机配置被测试覆盖的根因)。惰性化后与
  * runtimeLayout 的文档语义一致——首次调用解析,进程内仍只有一份结果。
@@ -101,14 +101,14 @@ function isRealUserConfigPath(): boolean {
 }
 
 /** 防回归守卫(issue #383):测试进程里没有显式钉临时布局时,写真实用户配置
- *  直接抛错。v1.9.0 的 router-livecard 夹具漏传内存 store,一次 vitest run 就
+ *  直接抛错。v1.9.0 的 router-livecard 夹具漏传内存 store,一次 bun test 就
  *  把开发机真实的 ~/.config/pi-courier/pi-courier.json 覆盖成夹具内容 ——
  *  saveConfig 的"合法覆盖"不会留 .broken,配置就此不可恢复。让漏缝变红灯,
  *  比让开发机静默丢 token 便宜。
- *  生产环境(VITEST 未注入)恒不触发;测试里确实要写盘的用例必须先
+ *  生产环境(NODE_ENV 非 test)恒不触发;测试里确实要写盘的用例必须先
  *  setRuntimeLayoutForTests 把布局钉进临时目录,或把 homedir 隔离到临时家。 */
 function assertConfigWriteAllowed(): void {
-  if (!process.env.VITEST || layoutPinnedForTests) return;
+  if (process.env.NODE_ENV !== "test" || layoutPinnedForTests) return;
   if (!isRealUserConfigPath()) return;
   throw new Error(
     `Refusing to write the real user config from a test (${configPath()}). ` +
@@ -398,7 +398,9 @@ function directWriteConfig(target: string, payload: string): void {
     if (code !== "ENOENT" && code !== "ENOTFOUND") {
       // Cannot snapshot (EACCES …): refuse the truncating write — this save
       // fails loudly instead, target untouched.
-      throw new Error(`Refusing to overwrite config without backup: cannot read ${target} (${code ?? snapErr})`);
+      throw new Error(`Refusing to overwrite config without backup: cannot read ${target} (${code ?? snapErr})`, {
+        cause: snapErr,
+      });
     }
     // ENOENT/ENOTFOUND: target absent (first save / dangling symlink) —
     // nothing to back up, the write below creates it.
@@ -409,6 +411,7 @@ function directWriteConfig(target: string, payload: string): void {
     } catch (backupErr) {
       throw new Error(
         `Refusing to overwrite config without backup: cannot write ${corruptConfigBackupPath()} (${(backupErr as Error).message})`,
+        { cause: backupErr },
       );
     }
   }

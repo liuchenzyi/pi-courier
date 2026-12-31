@@ -17,7 +17,7 @@
  * select/input/editor read `value`, confirm reads `confirmed`, and a
  * cancelled:true response resolves the dialog to its default value.
  */
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "bun:test";
 import type { ExtensionUIRequestView } from "../src/rpc/extension-questions";
 import type { ExtensionUIResponsePayload, PiRpc } from "../src/rpc/pi-rpc";
 import type { ProjectManager } from "../src/rpc/project-manager";

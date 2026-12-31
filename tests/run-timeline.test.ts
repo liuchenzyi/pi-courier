@@ -12,7 +12,7 @@
  * router 出站缝的同类属性测试也在票 3；本文件是状态机纯模块缝。
  */
 import * as fc from "fast-check";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import { composeCardText, renderTimelineBlocks, RunTimeline } from "../src/rpc/run-timeline";
 import type { RunTimelineOptions, RunTimelinePort } from "../src/rpc/run-timeline";
 

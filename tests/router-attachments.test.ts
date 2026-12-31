@@ -3,7 +3,7 @@
  * seam — fake rpc, assert prompt text. The transport is NOT involved here;
  * attachments arrive as ExternalMessage.paths already saved on disk.
  */
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "bun:test";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";

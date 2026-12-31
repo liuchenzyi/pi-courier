@@ -1,7 +1,7 @@
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "bun:test";
 import { AUDIT_EVENTS, AuditLog } from "../src/audit/audit-log.js";
 import { PendingUpdateStore, consumePendingUpdate } from "../src/update/pending-update.js";
 

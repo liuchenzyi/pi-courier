@@ -4,7 +4,7 @@
  * first data" raced the `end` handler and answered the FIRST question with
  * an empty string. Driven against a fake stdin, fully deterministic.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 
 describe("createPrompter piped mode (audit stability batch 票14)", () => {
   let handlers: Record<string, Array<(arg?: unknown) => void>>;

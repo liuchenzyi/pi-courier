@@ -9,7 +9,7 @@
  * 之前都有一条新用户消息重新绑定 —— "连续失败"天然就是"连发的消息都失败"。
  * 每轮失败/成功各产生一条原生回复;降级回执与审计在此之上断言。
  */
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "bun:test";
 import { AUDIT_EVENTS } from "../src/audit/audit-log";
 import { ConfigStore } from "../src/config";
 import type { PiRpc } from "../src/rpc/pi-rpc";

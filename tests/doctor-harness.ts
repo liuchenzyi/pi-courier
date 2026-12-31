@@ -9,7 +9,7 @@
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { vi } from "vitest";
+import { vi } from "bun:test";
 import type { DoctorJsonReport } from "../src/doctor/report.js";
 import type { DoctorShellIO } from "../src/doctor/shell.js";
 import type { DoctorDeps } from "../src/doctor/types.js";

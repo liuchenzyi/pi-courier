@@ -7,7 +7,7 @@
  *   mockResolvedValue / mockRejectedValue 覆写返回值与抛错;
  * - 绝不触碰真实 ~/.pi 路径与网络(测试不使用缺省生产工厂)。
  */
-import { vi } from "vitest";
+import { vi } from "bun:test";
 import type { MatrixClientPort } from "../src/transports/matrix-client.js";
 
 export interface FakeCall {
