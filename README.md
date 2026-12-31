@@ -27,46 +27,38 @@ Matrix bot ←→ pi-courier ←→ pi --mode rpc (system-installed)
 
 | Component | Requirement |
 |---|---|
-| Node.js | >= 22.19 (tested on 24.x and 26.x) |
-| pi | >= 0.83, installed **globally** |
+| Bun | >= 1.5.0 |
+| pi | >= 1.0, installed **globally** |
 
 Install pi first — pi-courier connects to it:
 
 ```bash
-npm install -g @earendil-works/pi-coding-agent
+bun add -g @earendil-works/pi-coding-agent
 pi --version
 ```
 
-Using nvm? Run `source ~/.nvm/nvm.sh` in each new terminal so `pi` and `node` are on PATH.
+Make sure `bun` and `pi` are on PATH (Bun's global bin directory is `~/.bun/bin` by default).
 
-> **⚠️ Node version**: pi 1.0+ hard-requires **Node ≥ 22.19** — on older Node the pi CLI dies at startup with a `SyntaxError` (missing `fs.globSync`). pi-courier declares the same floor (its own `engines` is `>=22.19` since 1.0.0). If you must stay on Node 20/21, keep a pre-1.0 pi (e.g. `npm install -g @earendil-works/pi-coding-agent@0.83.0`) together with pi-courier 0.7.x.
+> **⚠️ Bun version**: pi-courier requires **Bun ≥ 1.5.0** (`engines.bun >=1.5.0`). Bun's compatibility layer satisfies pi's Node engine floor, so no standalone Node.js runtime is required.
 
 ### Option A: Regular users — one command
 
 ```bash
-npm install -g pi-courier
+bun add -g pi-courier
 ```
 
 That's it. Verify: `pi-courier help`.
 
-> **⚠️ npm ≥ 11 with the install-scripts gate**: if the install prints `npm warn install-scripts … not yet covered by allowScripts`, npm has silently skipped every install script — including pi-courier's postinstall that downloads and sha256-verifies the E2EE native library. Install once with the scripts allowed:
->
-> ```bash
-> npm install -g --allow-scripts=pi-courier,@matrix-org/matrix-sdk-crypto-nodejs pi-courier
-> ```
->
-> (Real-machine verified 2026-10-14 on a gated npm 11.19; the same flag list is what npm itself suggests in the warning.)
-
-> **⚠️ Don't use `pi install`**: the package page on pi.dev shows `pi install npm:pi-courier`. That installs pi-courier as a **pi extension** (just a `/pi-courier` usage hint inside pi) — it does **not** create the `pi-courier` command, so `pi-courier -v` will fail with "command not found". The bridge is a standalone service and must be installed with `npm install -g pi-courier`. If you already ran `pi install`, clean it up with `pi remove npm:pi-courier`.
+> **⚠️ Don't use `pi install`**: the package page on pi.dev shows `pi install npm:pi-courier`. That installs pi-courier as a **pi extension** (just a `/pi-courier` usage hint inside pi) — it does **not** create the `pi-courier` command, so `pi-courier -v` will fail with "command not found". The bridge is a standalone service and must be installed with `bun add -g pi-courier`. If you already ran `pi install`, clean it up with `pi remove npm:pi-courier`.
 
 ### Option B: Developers — from source
 
 ```bash
 git clone https://github.com/Hi-Barry/pi-courier.git
 cd pi-courier
-npm install
-npm run build
-npm link          # make the `pi-courier` command available globally
+bun install
+bun run build
+bun link          # make the `pi-courier` command available globally
 ```
 
 **Do not use `--ignore-scripts`**: the Matrix E2EE library downloads its native binary via postinstall, and `pi-courier`'s own postinstall self-checks for it and auto-downloads the missing binary (since 0.1.38 the binary is cached locally and sha256-verified, so later updates skip the 21 MB download and tampered binaries are refused). One exception: on npm >= 11 machines configured with the install-scripts gate (see the warning above) **both** postinstalls are skipped silently — use the `--allow-scripts` flag from Option A for the install. If you still hit `Cannot find module '@matrix-org/matrix-sdk-crypto-nodejs-*'` (any platform suffix), run the dependency's downloader manually:
@@ -721,7 +713,7 @@ Exit codes: `0` healthy or only ⚠️/⏭️ (risk items do not fail CI), `1` s
 Upgrading **pi** is independent — pi-courier always uses the system pi via `which pi`:
 
 ```bash
-npm install -g @earendil-works/pi-coding-agent@latest
+bun add -g @earendil-works/pi-coding-agent@latest
 pi-courier restart
 ```
 
@@ -827,7 +819,7 @@ Supported since 1.0.0 and verified end-to-end on a real Windows Server 2025 mach
 
 **Requirements**:
 
-- Node.js >= 22.19 (the same hard floor pi 1.x enforces)
+- Bun >= 1.5.0
 - **Git for Windows** — its bundled bash executes `!` / `!!` commands; without it they fail with a readable error
 - pi, installed globally — see the discovery note below
 
@@ -836,20 +828,14 @@ The E2EE crypto native binding ships prebuilt for `win32-x64-msvc` / `win32-ia32
 **Install and run**:
 
 ```powershell
-npm install -g pi-courier
+bun add -g pi-courier
 pi-courier setup
 pi-courier run
 ```
 
-On npm >= 11 machines with the install-scripts gate (you'll see `npm warn install-scripts`), the postinstall — including the native-library self-check — is silently skipped; install once with the scripts allowed:
+Verify with `pi-courier -v`. Bun installs the `pi-courier` command into `%USERPROFILE%\.bun\bin`.
 
-```powershell
-npm install -g --allow-scripts=pi-courier,@matrix-org/matrix-sdk-crypto-nodejs pi-courier
-```
-
-Verify with `pi-courier -v`. The `.cmd` / `.ps1` shims npm installs into `%APPDATA%\npm` work normally.
-
-- **pi discovery is automatic**: an npm-global `@earendil-works/pi-coding-agent` is resolved from pi-courier's own install tree, and a pi.dev `install.ps1` install under `~/.pi/agent` is detected as well. Only exotic layouts need `PI_CLI_PATH` pointing at the `dist/cli.js` inside your pi package directory — **not** the `pi.cmd` / `pi.ps1` shim.
+- **pi discovery is automatic**: a bun-global `@earendil-works/pi-coding-agent` is resolved from pi-courier's own install tree, and a pi.dev `install.ps1` install under `~/.pi/agent` is detected as well. Only exotic layouts need `PI_CLI_PATH` pointing at the `dist/cli.js` inside your pi package directory — **not** the `pi.cmd` / `pi.ps1` shim.
 - **`!` / `!!` bash commands run through the Git for Windows bash** — POSIX paths (`/c/Users/...`), exit codes and error messages pass through exactly as on Linux. Write Windows-style paths the bash way: unquoted `d:\share\Projects` loses its backslashes to escape processing — use `/d/share/Projects` or quote it as `'d:\share\Projects'`; when you hit that (a failed command containing an unquoted `X:\` path), the reply automatically appends a one-line syntax hint.
 - **`pi-courier update` and `/update` complete the whole loop on Windows** (since 1.7.4): after the new code is installed and verified, the pi-courier scheduled task is restarted automatically by an out-of-tree helper (`restart-hidden.vbs`, `taskkill /F` the heartbeat PID (without /T, which would kill the helper itself, a child of the bridge) → `schtasks /change /enable` → `/end` → `/run` — `/end` alone does not kill node), and the bridge confirms with the completion notice. Preconditions: the default `pi-courier` scheduled task exists (the Task Scheduler recipe above) and the bridge was running before the update — otherwise a manual hint (restart the task, or reboot) is printed instead. CLI updates and in-chat `/update` share the same restart path.
 - **Autostart via Task Scheduler** (no admin needed, fires at every logon) — verified recipe:

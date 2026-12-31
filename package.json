@@ -18,16 +18,16 @@
     "README.zh-CN.md"
   ],
   "scripts": {
-    "build": "node scripts/clean-dist.mjs && tsc",
-    "prepare": "npm run build",
-    "postinstall": "node scripts/ensure-crypto-native.mjs",
-    "watch": "tsc --watch",
-    "clean": "node scripts/clean-dist.mjs",
-    "start": "node dist/standalone.js",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.test.json",
-    "test": "vitest run",
-    "lint": "biome check src/ extensions/",
-    "lint:fix": "biome check --fix src/ extensions/"
+    "build": "bun scripts/clean-dist.mjs && bun x tsc",
+    "prepare": "bun run build",
+    "postinstall": "bun scripts/ensure-crypto-native.mjs",
+    "watch": "bun x tsc --watch",
+    "clean": "bun scripts/clean-dist.mjs",
+    "start": "bun dist/standalone.js",
+    "typecheck": "bun x tsc --noEmit && bun x tsc --noEmit -p tsconfig.test.json",
+    "test": "bun --bun x vitest run",
+    "lint": "bun x biome check src/ extensions/",
+    "lint:fix": "bun x biome check --fix src/ extensions/"
   },
   "keywords": [
     "pi-package",
@@ -48,7 +48,7 @@
   },
   "license": "MIT",
   "engines": {
-    "node": ">=22.19.0"
+    "bun": ">=1.5.0"
   },
   "repository": {
     "type": "git",

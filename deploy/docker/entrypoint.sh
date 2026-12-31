@@ -34,7 +34,7 @@ done
 # defaultProvider/defaultModel, so render them into settings.json).
 # env wins over whatever is in the file (idempotent on every start).
 if [ -n "$PI_DEFAULT_PROVIDER" ] || [ -n "$PI_DEFAULT_MODEL" ]; then
-  node -e '
+  bun -e '
     const fs = require("fs");
     const p = "/root/.pi/agent/settings.json";
     const s = JSON.parse(fs.readFileSync(p, "utf8"));

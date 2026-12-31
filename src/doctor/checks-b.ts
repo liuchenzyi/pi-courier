@@ -8,7 +8,7 @@
  *       PiRpc.resolveCliPath 同源,不新造解析链。配置了 cliPath 时桥不走
  *       自动发现 → 本项 ⏭️(不适用)。
  *  - B3:pi 版本对 Node 引擎门(assertPiEngineSupported 语义)。
- *  - B4:Node 版本对 pi-courier package.json engines(>=22.19.0)。
+ *  - B4:Bun 版本对 pi-courier package.json engines.bun(>=1.5.0)。
  *
  * 检查函数契约:只对「能确定答案」的情形返回结果;helper 动态 import 失败
  * 等无法确定的情形抛错 → runDoctor 的 guardCheck 降级 ⏭️。
@@ -22,7 +22,7 @@ import type { DoctorCheckEntry, DoctorContext } from "./types.js";
 /** B 组检查项 id 表(#348):文件内 id 字面量收口,拼错变编译错误。 */
 const ID = { B1: "B1", B2: "B2", B3: "B3", B4: "B4" } as const;
 
-/** 与 pi-courier package.json engines 的 >=x.y.z 底线比较(B4 纯决策;
+/** 与 package.json engines 的 >=x.y.z 底线比较(B4/A 组共用纯决策;
  *  底线解析复用 pi-rpc 的 minNodeVersionOf)。 */
 export function nodeSatisfiesEngine(
   running: [number, number, number],
@@ -45,15 +45,15 @@ import * as path from "node:path";
 // ── node 内置模块(静态依赖红线允许)───────────────────────────────────────
 import { fileURLToPath } from "node:url";
 
-/** pi-courier 自身 package.json 的 engines.node(包根 = 本文件编译位置上两级:
+/** pi-courier 自身 package.json 的 engines.bun(包根 = 本文件编译位置上两级:
  *  src/doctor/ → 仓库根;dist/doctor/ → 仓库根,编译后同构)。 */
-function ownEnginesNode(): string | undefined {
+function ownEnginesBun(): string | undefined {
   try {
     const root = fs.realpathSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", ".."));
     const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf-8")) as {
-      engines?: { node?: string };
+      engines?: { bun?: string };
     };
-    return pkg.engines?.node;
+    return pkg.engines?.bun;
   } catch {
     return undefined;
   }
@@ -109,7 +109,7 @@ export function checkGroupB(ctx: DoctorContext): DoctorCheckEntry[] {
           severity: "fail",
           summary: t("doctor.b2.missing"),
           detail: err instanceof Error ? err.message : String(err),
-          nextStep: "npm install -g @earendil-works/pi-coding-agent  # 或设置 PI_CLI_PATH",
+          nextStep: "bun add -g @earendil-works/pi-coding-agent  # 或设置 PI_CLI_PATH",
         };
       }
       if (!fs.existsSync(entry)) {
@@ -164,11 +164,21 @@ export function checkGroupB(ctx: DoctorContext): DoctorCheckEntry[] {
     group: "B",
     run: async () => {
       const { minNodeVersionOf } = await import("../rpc/pi-rpc.js");
-      const range = ownEnginesNode();
+      const rawRunning = process.versions.bun;
+      if (!rawRunning) {
+        return {
+          id: ID.B4,
+          group: "B",
+          severity: "fail",
+          summary: t("doctor.b4.notBun"),
+          nextStep: "curl -fsSL https://bun.sh/install | bash",
+        };
+      }
+      const range = ownEnginesBun();
       const floor = range ? minNodeVersionOf(range) : undefined;
-      const running = parseVersionTriple(process.version);
+      const running = parseVersionTriple(rawRunning);
       if (!floor || !running) {
-        // 底线或运行版本解析不了(engines 形态不认识/非 vX.Y.Z)→ 无法确认
+        // 底线或运行版本解析不了(engines 形态不认识/非 x.y.z)→ 无法确认
         return {
           id: ID.B4,
           group: "B",
@@ -185,7 +195,7 @@ export function checkGroupB(ctx: DoctorContext): DoctorCheckEntry[] {
             running: `v${running.join(".")}`,
             required: `>=${floor.join(".")}`,
           }),
-          nextStep: "nvm install 22 && nvm alias default 22",
+          nextStep: "bun upgrade",
         };
       }
       return {

@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 /**
  * pi-courier CLI — one command for everything.
  *
@@ -11,12 +11,12 @@
  *   pi-courier stop     stop the systemd service
  *   pi-courier status   show service status + recent logs (optional project filter)
  *   pi-courier logs     tail the service logs (optional: <project...> [--level])
- *   pi-courier update   update this project (git pull + npm install + build)
+ *   pi-courier update   update this project (git pull + bun install + build)
  *   pi-courier doctor   local health check & safe fixes (--fix/--json/--offline)
  *   pi-courier verify   encryption view (--json); --bootstrap creates a cross-signing identity, --sign signs devices with it
  *   pi-courier -v       show the installed version (--version / version)
  *
- * pi itself is managed independently on the system (npm i -g ...); this
+ * pi itself is managed independently on the system (bun add -g ...); this
  * project only ever updates itself.
  *
  * 升级安全(spec #258 评审修复):main() 在任何配置读取之前先执行旧布局迁移
@@ -118,11 +118,10 @@ function userUnitPath(): string {
 }
 
 function buildUnit(projDir: string): string {
-  const nodeBin = process.execPath;
-  // The pi child process is spawned via PATH ("node" lookup), so the nvm bin
-  // dir must come first — otherwise systemd's default PATH finds a system
-  // node (e.g. v20) that pi's undici is incompatible with.
-  const nodeDir = path.dirname(nodeBin);
+  const runtimeBin = process.execPath;
+  // Keep the running Bun's bin dir first on PATH so child scripts use the
+  // same runtime instead of an older system install.
+  const runtimeDir = path.dirname(runtimeBin);
   // Note: no --workdir here — the service reads the workdir from
   // ~/.pi/pi-courier.json at startup (single source of truth). Editing the
   // config and restarting is enough; `pi-courier enable` does not snapshot it.
@@ -133,9 +132,9 @@ After=default.target
 [Service]
 Type=simple
 WorkingDirectory=${projDir}
-Environment=PATH=${nodeDir}:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+Environment=PATH=${runtimeDir}:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 EnvironmentFile=-%h/.config/pi-bridge.env
-ExecStart=${nodeBin} ${projDir}/dist/standalone.js
+ExecStart=${runtimeBin} ${projDir}/dist/standalone.js
 Restart=on-failure
 RestartSec=5
 NoNewPrivileges=true
@@ -148,9 +147,14 @@ WantedBy=default.target
 
 function cmdEnable(): void {
   requireLinux("enable");
-  const major = Number(process.versions.node.split(".")[0]);
-  if (major < 21) {
-    console.warn(t("cli.enable.nodeTooOld", { version: process.versions.node }));
+  const bunVersion = process.versions.bun;
+  if (!bunVersion) {
+    console.warn(t("cli.enable.notBun"));
+  } else {
+    const [major = 0, minor = 0] = bunVersion.split(".").map(Number);
+    if (major < 1 || (major === 1 && minor < 5)) {
+      console.warn(t("cli.enable.bunTooOld", { version: bunVersion }));
+    }
   }
 
   // Early read: surfaces config-permission warnings before installing the service.

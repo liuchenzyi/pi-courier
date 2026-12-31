@@ -18,6 +18,7 @@ import { fileURLToPath } from "node:url";
 // doStart() — see assertPiEngineSupported for why (pi 1.0+ crashes the
 // importing process itself on Node <22.19, before any gate could run).
 import type { CompactionResult, RpcClient, RpcEventListener } from "@earendil-works/pi-coding-agent";
+import { bunNodeShimEnv } from "../bun-runtime.js";
 import { BASH_TIMEOUT_MINUTES_DEFAULT, loadConfig } from "../config.js";
 import { errorMessage } from "../errors.js";
 import { guardEnvironment } from "../guard/spawn.js";
@@ -270,8 +271,14 @@ export function piPackageEngines(
  */
 export function assertPiEngineSupported(
   cliPath: string,
-  nodeVersion: string = process.version,
+  nodeVersion?: string,
 ): void {
+  // Under Bun the Node engine range does not apply: pi runs through Bun's Node
+  // compatibility layer, and Bun 1.5+ covers the Node 22 APIs pi 1.x needs.
+  if (nodeVersion === undefined) {
+    if (process.versions.bun) return;
+    nodeVersion = process.version;
+  }
   const pkg = piPackageEngines(cliPath);
   if (!pkg) return;
   const major = parseSemver(pkg.version)?.[0] ?? 0;
@@ -285,7 +292,7 @@ export function assertPiEngineSupported(
     `pi@${pkg.version} requires Node >=${required.join(".")} (hard requirement since pi 1.0), ` +
       `but pi-courier is running on Node ${nodeVersion}. ` +
       `Fix: upgrade Node (e.g. "nvm install 22"), or pin a pre-1.0 pi ` +
-      `(e.g. "npm i -g @earendil-works/pi-coding-agent@0.83.0"), ` +
+      `(e.g. "bun add -g @earendil-works/pi-coding-agent@0.83.0"), ` +
       `or point PI_CLI_PATH at a compatible pi install.`,
   );
 }
@@ -409,7 +416,7 @@ export class PiRpc {
     }
 
     throw new Error(
-      "Cannot locate the pi CLI. Install @earendil-works/pi-coding-agent globally (npm i -g @earendil-works/pi-coding-agent) or set PI_CLI_PATH."
+      "Cannot locate the pi CLI. Install @earendil-works/pi-coding-agent globally (bun add -g @earendil-works/pi-coding-agent) or set PI_CLI_PATH."
     );
   }
 
@@ -472,6 +479,10 @@ export class PiRpc {
     const cliPath = this.options.cliPath ?? (await PiRpc.resolveCliPath());
     // 调度器的逐实例环境(桥自己算,绝不继承):见 `PiRpcOptions.env`。
     const childEnv = this.options.env;
+    // 上游 RpcClient 硬编码 spawn("node"),Bun-only 部署下把当前 Bun 暴露成
+    // PATH 前置的 node shim(见 bun-runtime.ts)。
+    const mergedEnv = { ...proxyEnv, ...guardEnv, ...childEnv };
+    const shimEnv = bunNodeShimEnv(mergedEnv);
     // Fail with a human-readable message instead of pi's SyntaxError from a
     // missing Node 22 builtin (pi 1.0+ hard-requires Node >=22.19). This must
     // run BEFORE the dynamic import below — on Node <22.19 importing the pi
@@ -483,11 +494,13 @@ export class PiRpc {
       cliPath,
       cwd: this.options.cwd,
       args: this.options.args,
-      // 无代理时键都不出现:上游 spawn 以 {...process.env, ...options.env}
-      // 合成子进程环境,少传 env 即与旧版逐键一致(现状直连)。护栏环境与代理
-      // 环境在此合并(护栏变量为护栏独有,两者键不相交);调度器的逐实例变量
-      // 最后并入 —— 护栏「清空继承项」不会抹掉桥自己算的值(spec #401)。
-      ...(proxyEnv || guardEnv || childEnv ? { env: { ...proxyEnv, ...guardEnv, ...childEnv } } : {}),
+      // 无代理/护栏/调度器变量时键都不出现:上游 spawn 以
+      // {...process.env, ...options.env} 合成子进程环境,少传 env 即与旧版
+      // 逐键一致(现状直连)。guardEnv 清空继承项后由 childEnv 补回桥自己算
+      // 的值(spec #401);shimEnv 最后覆盖 PATH,确保 spawn("node") 命中 Bun。
+      ...(proxyEnv || guardEnv || childEnv || shimEnv
+        ? { env: { ...proxyEnv, ...guardEnv, ...childEnv, ...shimEnv } }
+        : {}),
     });
 
     await client.start();

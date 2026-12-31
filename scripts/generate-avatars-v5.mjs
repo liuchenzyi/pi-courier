@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 /**
  * generate-avatars-v5.mjs — the v5 avatar art restyle (spec #84 v5).
  *

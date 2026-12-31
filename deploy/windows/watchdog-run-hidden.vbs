@@ -9,5 +9,5 @@ Option Explicit
 Dim shell, ps, arg
 Set shell = CreateObject("WScript.Shell")
 ps = shell.ExpandEnvironmentStrings("%SystemRoot%") & "\System32\WindowsPowerShell\v1.0\powershell.exe"
-arg = "-NoProfile -ExecutionPolicy Bypass -File """ & shell.ExpandEnvironmentStrings("%APPDATA%") & "\npm\node_modules\pi-courier\deploy\watchdog\watchdog-windows.ps1"" -TaskName pi-courier"
+arg = "-NoProfile -ExecutionPolicy Bypass -File """ & shell.ExpandEnvironmentStrings("%USERPROFILE%") & "\.bun\install\global\node_modules\pi-courier\deploy\watchdog\watchdog-windows.ps1"" -TaskName pi-courier"
 shell.Run """" & ps & """ " & arg, 0, False

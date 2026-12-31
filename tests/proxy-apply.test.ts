@@ -149,12 +149,29 @@ async function stopServer(server: http.Server): Promise<void> {
   await new Promise<void>((resolve) => server.close(() => resolve()));
 }
 
-/** 假 CONNECT 代理:对 connect 事件回 200 后把控制流与目标 socket 对接;
- *  记录隧道建立次数(非 CONNECT 的普通请求一律不算数、直接掐断)。 */
+/** 假代理:支持 CONNECT 隧道(Node/undici)和普通 HTTP 转发(Bun fetch);
+ *  hits 统计两种请求,用作「确实经代理」的断言。 */
 function createFakeConnectProxy() {
   let connects = 0;
-  const server = http.createServer((_req, res) => {
-    res.destroy();
+  let requests = 0;
+  const server = http.createServer((req, res) => {
+    requests += 1;
+    const target = new URL(req.url ?? "");
+    const upstream = http.request(
+      {
+        hostname: target.hostname,
+        port: target.port,
+        path: target.pathname + target.search,
+        method: req.method,
+        headers: req.headers,
+      },
+      (up) => {
+        res.writeHead(up.statusCode ?? 502, up.headers);
+        up.pipe(res);
+      },
+    );
+    req.pipe(upstream);
+    upstream.on("error", () => res.destroy());
   });
   server.on("connect", (req, clientSocket, head) => {
     connects += 1;
@@ -168,15 +185,17 @@ function createFakeConnectProxy() {
     upstream.on("error", () => clientSocket.destroy());
     clientSocket.on("error", () => upstream.destroy());
   });
-  return { server, connectCount: () => connects };
+  return { server, connectCount: () => connects, hitCount: () => connects + requests };
 }
 
 /** applyProxySettings 装配会换全局 fetch / 调度器 —— 本 describe 的每个用例
  *  结束后都把全局调度器复位成默认直连,防止污染同进程的其他用例。 */
 async function resetGlobalDispatcher(): Promise<void> {
   const dispatcher = getGlobalDispatcher();
-  if (dispatcher instanceof EnvHttpProxyAgent) {
-    await dispatcher.close().catch(() => {});
+  // Bun's undici shim exposes no close(); only close when the runtime provides it.
+  const close = (dispatcher as { close?: () => Promise<void> }).close;
+  if (dispatcher instanceof EnvHttpProxyAgent && typeof close === "function") {
+    await close.call(dispatcher).catch(() => {});
   }
   setGlobalDispatcher(new Agent());
 }
@@ -217,7 +236,7 @@ describe("applyProxySettings 缝 C:请求真实经本地假 CONNECT 代理", () 
       const res = await fetch(`http://127.0.0.1:${originPort}/`);
       expect(res.status).toBe(200);
       expect(await res.text()).toBe("hello-via-proxy");
-      expect(proxy.connectCount()).toBeGreaterThanOrEqual(1);
+      expect(proxy.hitCount()).toBeGreaterThanOrEqual(1);
     } finally {
       await resetGlobalDispatcher();
       await stopServer(origin);

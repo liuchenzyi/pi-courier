@@ -68,9 +68,9 @@ $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $core = Join-Path $scriptDir "watchdog-core.mjs"
 $alert = Join-Path $scriptDir "matrix-alert.mjs"
 
-$nodeCommand = Get-Command node -ErrorAction SilentlyContinue
-if (-not $nodeCommand) {
-  Write-Error "[watchdog] node not found on PATH — the watchdog cannot run. Install Node.js or add it to PATH."
+$bunCommand = Get-Command bun -ErrorAction SilentlyContinue
+if (-not $bunCommand) {
+  Write-Error "[watchdog] bun not found on PATH — the watchdog cannot run. Install Bun >= 1.5.0 or add it to PATH."
   exit 1
 }
 
@@ -91,10 +91,10 @@ $coreArgs = @(
 if (-not $NoAlert) {
   # 告警模板引号预转义(\""):Windows PowerShell 5.1 的原生参数传递不转义内嵌
   # 双引号(PS7.3+ 才修),模板含用户名空格路径时会被撕成碎片;预转义后在
-  # 5.1(原样透传)与 7.3+(再转义)下 node 收到的 argv 一致。
-  $coreArgs += @("--alert-command", ('node "{0}" --message {{message}}' -f $alert).Replace('"', '\"'))
+  # 5.1(原样透传)与 7.3+(再转义)下 bun 收到的 argv 一致。
+  $coreArgs += @("--alert-command", ('bun "{0}" --message {{message}}' -f $alert).Replace('"', '\"'))
 }
 
-& $nodeCommand.Source $core @coreArgs
+& $bunCommand.Source $core @coreArgs
 # 退出码透传给任务计划程序(便于在任务历史里看到失败)
 exit $LASTEXITCODE

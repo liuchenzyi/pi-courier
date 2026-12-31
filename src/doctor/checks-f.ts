@@ -5,8 +5,8 @@
  *       enable 指引;未启用 ⚠️;启用 ✅;
  *  - F2:服务 active(is-active)—— active ✅;inactive ⚠️(人工停止是
  *       有意状态,D4 已单独报标记残留,这里只报「没在跑」);
- *  - F3:unit 声明的 node 与当前 process.execPath 对比(ExecStart 首段)——
- *       不一致 ⚠️(node 升级后 unit 钉死旧路径的经典漂移);一致 ✅。
+ *  - F3:unit 声明的运行时与当前 process.execPath 对比(ExecStart 首段)——
+ *       不一致 ⚠️(运行时升级后 unit 钉死旧路径的经典漂移);一致 ✅。
  *
  * 只读红线:全部经注入 execFile 只读查询(cat/is-enabled/is-active),绝不写
  * unit、绝不 enable/disable、绝不启停(启停走既有服务族命令,out of scope)。
@@ -18,7 +18,7 @@ import type { CheckResult, DoctorCheckEntry, DoctorContext } from "./types.js";
 
 const SERVICE_UNIT = "pi-courier.service";
 
-/** ExecStart= 行的首段(node 可执行路径);解析不到返回 undefined。 */
+/** ExecStart= 行的首段(运行时/Node 可执行路径);解析不到返回 undefined。 */
 function execStartNode(unitText: string): string | undefined {
   for (const line of unitText.split("\n")) {
     const trimmed = line.trim();

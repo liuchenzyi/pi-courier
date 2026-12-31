@@ -201,7 +201,7 @@ export async function installChecksForRoot(
           severity: "fail",
           summary: t("doctor.a2.missing", { count: peerProblems.length }),
           detail: peerProblems.join("\n"),
-          nextStep: "npm install -g pi-courier",
+          nextStep: "bun add -g pi-courier",
         },
   );
 
@@ -230,7 +230,7 @@ export async function installChecksForRoot(
             group: "A",
             severity: "fail",
             summary: t("doctor.a4.missing"),
-            nextStep: "npm install -g pi-courier",
+            nextStep: "bun add -g pi-courier",
           },
   );
 

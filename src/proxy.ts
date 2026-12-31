@@ -178,7 +178,9 @@ export interface ApplyProxyOptions {
  *  错配(新版本 Node 才修正压缩响应的解压行为)。 */
 function installGlobalProxyDispatcher(agent: undici.EnvHttpProxyAgent): void {
   undici.setGlobalDispatcher(agent);
-  undici.install();
+  // Bun's undici shim has no install(); its global fetch reads the proxy env directly.
+  const install = (undici as { install?: () => void }).install;
+  if (typeof install === "function") install();
 }
 
 /**

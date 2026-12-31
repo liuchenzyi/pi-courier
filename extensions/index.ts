@@ -25,7 +25,7 @@ interface PiApi {
 const USAGE = [
   "pi-courier — run the pi coding agent from Matrix (messenger bridge). / 通过 Matrix 远程使用 pi(消息桥接)。",
   "",
-  "Install: npm install -g pi-courier",
+  "Install: bun add -g pi-courier",
   "Configure: pi-courier setup",
   "Run: pi-courier run (foreground) or pi-courier enable (systemd auto-start)",
   "Repo: https://github.com/Hi-Barry/pi-courier",

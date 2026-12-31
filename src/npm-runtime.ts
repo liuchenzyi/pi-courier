@@ -15,7 +15,6 @@
  * helpers stay unit-testable in isolation.
  */
 import * as fs from "node:fs";
-import { createRequire } from "node:module";
 import * as path from "node:path";
 
 /**
@@ -42,25 +41,23 @@ export function resolveNpmCli(nodeExecPath: string): string | undefined {
 }
 
 /**
- * Resolve the installed crypto package directory from a package root, using
- * Node's own module resolution instead of guessing a global prefix.
+ * Resolve the installed crypto package directory from a package root by
+ * walking ancestor node_modules directories.
  *
- * Why: npm 11 global installs use the shallow layout — dependencies live in
+ * Why: npm 11/Bun global installs use the shallow layout — dependencies live in
  * <packageRoot>/node_modules, not at the global prefix root. Hoisted layouts
- * put them in an ancestor node_modules. `createRequire` from the package's
- * package.json follows both (and custom prefixes) by construction.
- *
- * Returns undefined when the package is not installed / cannot be resolved.
+ * put them in an ancestor node_modules. Walking the filesystem avoids Bun's
+ * createRequire falling back to its global install cache when the package is
+ * absent locally.
  */
 export function resolveCryptoPackageDirFrom(packageRoot: string): string | undefined {
-  try {
-    const requireFromPackage = createRequire(path.resolve(packageRoot, "package.json"));
-    const pkgJsonPath = requireFromPackage.resolve(
-      "@matrix-org/matrix-sdk-crypto-nodejs/package.json",
-    );
-    return path.dirname(pkgJsonPath);
-  } catch {
-    return undefined;
+  let dir = path.resolve(packageRoot);
+  for (;;) {
+    const candidate = path.join(dir, "node_modules", "@matrix-org", "matrix-sdk-crypto-nodejs");
+    if (fs.existsSync(path.join(candidate, "package.json"))) return candidate;
+    const parent = path.dirname(dir);
+    if (parent === dir) return undefined;
+    dir = parent;
   }
 }
 

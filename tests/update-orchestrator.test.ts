@@ -651,7 +651,7 @@ describe("§10 用例 5b · 并发守卫(同步段竞态)", () => {
     const h = makeHarness();
     try {
       await h.orch.handleCommand("1.2.3", h.io());
-      expect(h.replies[0]).toBe("❌ /update 不接受版本号、URL 或路径等参数(唯一来源:npm 的 latest 标签)。可用:/update、/update check、/update force、/update cancel。");
+      expect(h.replies[0]).toBe("❌ /update 不接受版本号、URL 或路径等参数(唯一来源:registry 的 latest 标签)。可用:/update、/update check、/update force、/update cancel。");
       expect(h.orch.currentState).toBe("idle");
       await h.orch.handleCommand("check", h.io());
       expect(h.replies.at(-1)).toContain("已是最新版本");
@@ -885,7 +885,7 @@ describe("§10 用例 8 · 非法参数(参数铁律)", () => {
       const h = makeHarness();
       try {
         expect(await h.orch.handleCommand(args, h.io())).toBe(true);
-        expect(h.replies[0]).toBe("❌ /update 不接受版本号、URL 或路径等参数(唯一来源:npm 的 latest 标签)。可用:/update、/update check、/update force、/update cancel。");
+        expect(h.replies[0]).toBe("❌ /update 不接受版本号、URL 或路径等参数(唯一来源:registry 的 latest 标签)。可用:/update、/update check、/update force、/update cancel。");
         expect(h.deps.fetchRegistry).not.toHaveBeenCalled();
         expect(h.orch.currentState).toBe("idle");
         await h.orch.handleCommand("check", h.io());
@@ -1106,7 +1106,7 @@ describe("#326 票 #328 · 升级进度回执(房间)", () => {
       expect(h.replies).toContain("🔄 升级进行中:第 1/2 步…");
       expect(h.replies).toContain("✅ 第 2/2 步完成。");
       const retry = h.replies.find((r) => r.includes("无进展已终止"));
-      expect(retry).toBe("⚠️ 上一次尝试无进展已终止,自动重试(第 2/3 次,npm 缓存续传)…");
+      expect(retry).toBe("⚠️ 上一次尝试无进展已终止,自动重试(第 2/3 次,Bun 缓存续传)…");
     } finally {
       h.cleanup();
     }

@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 /**
  * Generate animal-avatar drafts via OpenRouter /api/v1/images (seedream-4.5).
  *

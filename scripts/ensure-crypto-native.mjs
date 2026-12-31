@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 /**
  * Postinstall self-check for the matrix-rust-sdk-crypto native binding.
  *

@@ -27,46 +27,38 @@ Matrix bot ←→ pi-courier ←→ pi --mode rpc(系统安装)
 
 | 组件 | 要求 |
 |---|---|
-| Node.js | >= 22.19(实测 24.x 与 26.x) |
-| pi | >= 0.83,**全局安装** |
+| Bun | >= 1.5.0 |
+| pi | >= 1.0,**全局安装** |
 
 先装 pi —— pi-courier 连接的是它:
 
 ```bash
-npm install -g @earendil-works/pi-coding-agent
+bun add -g @earendil-works/pi-coding-agent
 pi --version
 ```
 
-用 nvm 的话,每个新终端先 `source ~/.nvm/nvm.sh`,确保 `pi` 和 `node` 在 PATH 里。
+确保 `bun`、`pi` 在 PATH 里(默认的 Bun 全局 bin 目录是 `~/.bun/bin`)。
 
-> **⚠️ Node 版本**:pi 1.0 起硬性要求 **Node ≥ 22.19**——更老的 Node 下 pi CLI 一启动就崩(缺 `fs.globSync`,报 `SyntaxError`)。pi-courier 自 1.0.0 起声明同样的下限(`engines` 为 `>=22.19`)。如果必须留在 Node 20/21,请继续用 1.0 之前的 pi(如 `npm install -g @earendil-works/pi-coding-agent@0.83.0`)搭配 pi-courier 0.7.x。
+> **⚠️ Bun 版本**:pi-courier 要求 **Bun ≥ 1.5.0**(`engines.bun >=1.5.0`)。pi 的 Node 引擎下限由 Bun 的兼容层满足,不再需要单独的 Node.js 运行时。
 
 ### 方式 A:普通用户 —— 一条命令
 
 ```bash
-npm install -g pi-courier
+bun add -g pi-courier
 ```
 
 完事。验证:`pi-courier help`。
 
-> **⚠️ npm ≥ 11 开了 install-scripts 门禁的机器**:如果安装时出现 `npm warn install-scripts … not yet covered by allowScripts`,说明 npm 静默跳过了全部安装脚本——包括 pi-courier 下载并做 sha256 校验 E2EE 原生库的 postinstall。带白名单装一次:
->
-> ```bash
-> npm install -g --allow-scripts=pi-courier,@matrix-org/matrix-sdk-crypto-nodejs pi-courier
-> ```
->
-> (2026-10-14 在一台开了门禁的 npm 11.19 真机实测;这份白名单正是 npm 警告里自己建议的参数。)
-
-> **⚠️ 不要用 `pi install`**:pi.dev 的包页面会显示 `pi install npm:pi-courier`。那条命令是把 pi-courier 装成 **pi 的扩展**(只在 pi 里注册一个 `/pi-courier` 用法提示),**不会**生成 `pi-courier` 命令,`pi-courier -v` 会报"命令不存在"。pi-courier 本体是独立服务,必须用 `npm install -g pi-courier` 安装。已经跑过 `pi install` 的话,用 `pi remove npm:pi-courier` 清掉即可。
+> **⚠️ 不要用 `pi install`**:pi.dev 的包页面会显示 `pi install npm:pi-courier`。那条命令是把 pi-courier 装成 **pi 的扩展**(只在 pi 里注册一个 `/pi-courier` 用法提示),**不会**生成 `pi-courier` 命令,`pi-courier -v` 会报"命令不存在"。pi-courier 本体是独立服务,必须用 `bun add -g pi-courier` 安装。已经跑过 `pi install` 的话,用 `pi remove npm:pi-courier` 清掉即可。
 
 ### 方式 B:开发人员 —— 源码构建
 
 ```bash
 git clone https://github.com/Hi-Barry/pi-courier.git
 cd pi-courier
-npm install
-npm run build
-npm link          # 让 `pi-courier` 命令全局可用
+bun install
+bun run build
+bun link          # 让 `pi-courier` 命令全局可用
 ```
 
 **不要用 `--ignore-scripts`**:Matrix E2EE 库的 postinstall 会下载原生二进制,`pi-courier` 自己的 postinstall 也会自检并**自动补下**缺失的原生二进制(0.1.38 起副本缓存到本地并做 sha256 校验,后续更新免重下,校验不符的库会被拒绝加载)。一个例外:npm >= 11 开了 install-scripts 门禁的机器(见方式 A 的警告)会**静默跳过两者**——安装时请带上方式 A 的 `--allow-scripts` 白名单。若仍报 `Cannot find module '@matrix-org/matrix-sdk-crypto-nodejs-*'`(任意平台后缀),再手动补:
@@ -710,7 +702,7 @@ pi-courier doctor --offline   # 跳过全部网络检查(离线机器 / CI)
 **升级 pi** 是独立的事 —— pi-courier 始终通过 `which pi` 连接系统 pi:
 
 ```bash
-npm install -g @earendil-works/pi-coding-agent@latest
+bun add -g @earendil-works/pi-coding-agent@latest
 pi-courier restart
 ```
 
@@ -805,7 +797,7 @@ StartLimitBurst=5
 
 **系统要求**:
 
-- Node.js >= 22.19(与 pi 1.x 的硬性下限一致)
+- Bun >= 1.5.0
 - **Git for Windows** —— `!` / `!!` 命令由它自带的 bash 执行;没装的话会得到一条可读的报错
 - pi,全局安装 —— 发现方式见下
 
@@ -814,20 +806,14 @@ E2EE 加密原生库对 `win32-x64-msvc` / `win32-ia32-msvc` / `win32-arm64-msvc
 **安装与运行**:
 
 ```powershell
-npm install -g pi-courier
+bun add -g pi-courier
 pi-courier setup
 pi-courier run
 ```
 
-npm >= 11 开了 install-scripts 门禁的机器(会出现 `npm warn install-scripts` 警告)会静默跳过 postinstall——包括原生库自检;带白名单装一次:
+验证:`pi-courier -v`。Bun 会把 `pi-courier` 命令装到 `%USERPROFILE%\.bun\bin`。
 
-```powershell
-npm install -g --allow-scripts=pi-courier,@matrix-org/matrix-sdk-crypto-nodejs pi-courier
-```
-
-验证:`pi-courier -v`。npm 装到 `%APPDATA%\npm` 的 `.cmd` / `.ps1` 垫片照常可用。
-
-- **pi 自动发现**:npm 全局安装的 `@earendil-works/pi-coding-agent` 会从 pi-courier 自身的安装树自动解析命中;pi.dev `install.ps1` 装在 `~/.pi/agent` 的同样自动识别。只有特殊布局才需要把 `PI_CLI_PATH` 指到 pi 包目录里的 `dist/cli.js`——**不要**指 `pi.cmd` / `pi.ps1` 垫片。
+- **pi 自动发现**:bun 全局安装的 `@earendil-works/pi-coding-agent` 会从 pi-courier 自身的安装树自动解析命中;pi.dev `install.ps1` 装在 `~/.pi/agent` 的同样自动识别。只有特殊布局才需要把 `PI_CLI_PATH` 指到 pi 包目录里的 `dist/cli.js`——**不要**指 `pi.cmd` / `pi.ps1` 垫片。
 - **`!` / `!!` bash 命令走 Git for Windows 的 bash** —— POSIX 路径(`/c/Users/...`)、退出码、报错信息都与 Linux 一致地透传。Windows 风格路径要按 bash 规则写:未加引号的 `d:\share\Projects` 里的反斜杠会被当转义符吃掉,请写 `/d/share/Projects` 或加引号 `'d:\share\Projects'`;踩了这个坑(命令失败且含未加引号的 `X:\` 路径)时,回帖末尾会自动附一行写法提示。
 - **`pi-courier update` 在 Windows 上可用**:它通过 npm 的 `npm-cli.js` 入口启动 npm,并跳过 systemd 的停启编排。
 - **任务计划程序自启**(无需管理员,每次登录触发)——真机验证过的配方:
@@ -846,7 +832,7 @@ npm install -g --allow-scripts=pi-courier,@matrix-org/matrix-sdk-crypto-nodejs p
   - **auto-logon(自动登录桌面)**:让机器重启后自动登录,计划任务随之触发。代价是凭据与桌面会话留在无人值守的机器上(安全风险);而且它只解决「重启后没人登录」,仍然发现不了进程僵死。
   - **看门狗(推荐)**:独立计划任务每分钟运行 `deploy/watchdog/watchdog-windows.ps1`,读 `%APPDATA%\pi-courier\state\heartbeat.json`。心跳超过 **180 秒**(= 6 × 30 秒,`-StaleSeconds` 可覆盖)或心跳里的 PID 不存在(PID 消失同样等 2 × 心跳间隔,默认 60 秒)→ ① PID 仍存活(僵死)时先 `taskkill /F /PID` 杀旧实例(单实例锁不抢占活进程,不先杀新实例会秒退);② `schtasks /end` 终止卡住的任务实例(end 失败不阻断下一步);③ `schtasks /run` 拉起。随后用同目录的 `matrix-alert.mjs` 直读 `%USERPROFILE%\.pi\pi-courier.json` 的凭据与管理房,发一条 Matrix 告警(默认 30 分钟冷却)。心跳文件不存在按安装错误处理:不告警、不动作。看门狗自身需要 `node` 在 PATH 上。
 
-    安装(桥的任务名默认 `pi-courier`,与上面的配方一致;把脚本路径换成你的实际安装目录,npm 全局安装通常在 `%APPDATA%\npm\node_modules\pi-courier\deploy\watchdog\`)。PowerShell 一次性注册,与桥任务同用户上下文、无需管理员;`Register-ScheduledTask` 按原生参数传值,`-Argument` 里用内嵌双引号包住脚本路径,含空格的安装路径也安全。旧 `schtasks /create ... /tr` 拼引号写法已废弃,不要再抄:
+    安装(桥的任务名默认 `pi-courier`,与上面的配方一致;把脚本路径换成你的实际安装目录,bun 全局安装通常在 `%USERPROFILE%\.bun\install\global\node_modules\pi-courier\deploy\watchdog\`)。PowerShell 一次性注册,与桥任务同用户上下文、无需管理员;`Register-ScheduledTask` 按原生参数传值,`-Argument` 里用内嵌双引号包住脚本路径,含空格的安装路径也安全。旧 `schtasks /create ... /tr` 拼引号写法已废弃,不要再抄:
 
     ```powershell
     $action = New-ScheduledTaskAction -Execute 'wscript.exe' -Argument "//nologo `"$env:APPDATA\npm\node_modules\pi-courier\deploy\windows\watchdog-run-hidden.vbs`""

@@ -51,6 +51,11 @@ function startRpc(options: PiRpcOptions = {}): Promise<PiRpc> {
 
 const lastOptions = (): Record<string, unknown> => constructed[constructed.length - 1];
 
+/** Strip the Bun node-shim PATH keys so proxy assertions stay runtime-neutral. */
+function withoutRuntimePath(env: Record<string, string>): Record<string, string> {
+  return Object.fromEntries(Object.entries(env).filter(([key]) => key !== "PATH" && key !== "Path"));
+}
+
 /** 本机 shell 可能预置真实代理变量:六个键用例前保存并清空(无代理
  *  基线)、用例后逐一还原,实现见 ./proxy-env-fixture.js。 */
 const savedProxyEnv: Record<string, string | undefined> = {};
@@ -70,7 +75,7 @@ describe("PiRpc spawn 代理 env 注入(票 #204 三态)", () => {
       proxyConfig: { proxy: "http://cfg:1", noProxy: ["intra.example.com", "10.0.0.0/8"] },
     });
     expect(constructed).toHaveLength(1);
-    expect(lastOptions().env).toEqual({
+    expect(withoutRuntimePath(lastOptions().env as Record<string, string>)).toEqual({
       HTTP_PROXY: "http://cfg:1",
       http_proxy: "http://cfg:1",
       HTTPS_PROXY: "http://cfg:1",
@@ -103,8 +108,8 @@ describe("PiRpc spawn 代理 env 注入(票 #204 三态)", () => {
     }
     expect(env.NO_PROXY).toBe("a.internal,b");
     expect(env.no_proxy).toBe("a.internal,b");
-    // 不引入意外键:覆写增量只含标准代理键,其余环境照旧由上游 merge 继承
-    const keys = Object.keys(env);
+    // 不引入意外键:覆写增量只含标准代理键(另加 Bun node shim PATH),其余环境照旧由上游 merge 继承
+    const keys = Object.keys(withoutRuntimePath(env));
     expect(keys.length).toBe(6);
     expect(keys.every((key) => (PROXY_ENV_KEYS as readonly string[]).includes(key))).toBe(true);
   });
@@ -116,20 +121,27 @@ describe("PiRpc spawn 代理 env 注入(票 #204 三态)", () => {
     expect(env.NO_PROXY).toBeUndefined();
     expect(env.no_proxy).toBeUndefined();
     // 键集恰好是四个代理键(上面的逐键断言 + 数量锁死,不引入意外键)
-    expect(Object.keys(env)).toHaveLength(4);
+    expect(Object.keys(withoutRuntimePath(env))).toHaveLength(4);
     for (const name of ["HTTP_PROXY", "http_proxy", "HTTPS_PROXY", "https_proxy"]) {
       expect(env[name]).toBe("http://env:3");
     }
   });
 
-  it("两者皆无:不传 env,其余构造参数与现状逐键一致", async () => {
+  it("两者皆无:仅 Bun node shim PATH,其余构造参数与现状逐键一致", async () => {
     await startRpc({ proxyConfig: {}, cwd: "/tmp/workdir-x", args: ["--continue"] });
     expect(constructed).toHaveLength(1);
-    expect(lastOptions()).toEqual({
+    expect(lastOptions()).toMatchObject({
       cliPath: "/nonexistent/pi-cli.js",
       cwd: "/tmp/workdir-x",
       args: ["--continue"],
     });
+    const env = lastOptions().env as Record<string, string> | undefined;
+    if (process.versions.bun) {
+      expect(env?.PATH).toBeTruthy();
+      expect(Object.keys(withoutRuntimePath(env ?? {}))).toEqual([]);
+    } else {
+      expect(env).toBeUndefined();
+    }
   });
 
   it("proxyConfig 缺省:spawn 自读配置文件(loadConfig 兜底),spawn 点自洽", async () => {

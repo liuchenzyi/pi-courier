@@ -1,6 +1,6 @@
 /**
  * 桥内换血(桥自更新 spec §5.4、修复 spec #320):/update 编排的 installing
- * 段调这里,把磁盘代码升到 npm latest(git 安装场景则 pull + install + build)。
+ * 段调这里,把磁盘代码升到 registry latest(git 安装场景则 pull + install + build)。
  *
  * 与 CLI `pi-courier update` 共用同一个执行循环(spec #346):步骤构造
  * buildUpgradePlan 与执行策略(重试/看门狗暂停/校验)都住在这里,两边只差
@@ -13,21 +13,18 @@
  *    "Kept free of cli.ts imports")。
  *
  * #320 的关键顺序(不变量):
- *  1. npm 路径**始终**带 --ignore-scripts。npm 11 全局安装是 shallow 布局,
- *     重装会替换整个包目录,旧 .node 一定会被删;依赖 crypto 包的 postinstall
- *     (download-lib.js)又是无条件 15MB GitHub 下载、无超时。跳过所有脚本,
- *     再由下面的 ensure 步骤显式补原生库。
+ *  1. Bun 路径**始终**带 --ignore-scripts。全局重装会替换整个包目录,
+ *     旧 .node 一定会被删;依赖 crypto 包的 postinstall (download-lib.js)
+ *     又是无条件 15MB GitHub 下载、无超时。跳过所有脚本,再由下面的 ensure
+ *     步骤显式补原生库。
  *  2. 安装完成后单独跑包内的 ensure-crypto-native 脚本(cwd=包根):
  *     缓存优先,miss 时才下载;下载器有超时;继承调用方 env(含代理)。
  *  3. 最后从包根解析 crypto 包并校验 *.node 存在。校验失败 = 升级失败,
  *     不报成功、不触发重启 —— 避免把"重启即崩"的半成品交给用户。
  *  4. 子进程 stdout/stderr 都消费并保留尾部。Windows 管道约 64KB,旧实现
  *     只读 stderr,下载进度把 stdout 写满后子进程会永久阻塞。
- *  5. 无进展看门狗(#326):npm 的 fetch-timeout 管不住「代理 CONNECT 成功后
- *     响应体挂起」(真机实测挂 28 分钟不中止),stdout/stderr 静默超阈值即
- *     杀树重试(npm 缓存让重试从断点附近继续);npm install 步骤同时固定带
- *     --loglevel=http(每请求一行输出 = 进度心跳)与显式 --fetch-timeout/
- *     --fetch-retries,让普通卡顿在 npm 层先自愈。
+ *  5. 无进展看门狗(#326):stdout/stderr 静默超阈值即杀树重试(Bun 缓存让
+ *     重试从断点附近继续)。
  */
 
 import { spawn as nodeSpawn } from "node:child_process";
@@ -37,7 +34,7 @@ import { fileURLToPath } from "node:url";
 import { errorMessage } from "../errors.js";
 import { t } from "../i18n/index.js";
 import { logger } from "../logger.js";
-import { nativeBindingExists, resolveNpmCli } from "../npm-runtime.js";
+import { nativeBindingExists } from "../npm-runtime.js";
 
 /** 安装/构建步骤的挂死兜底上限(与忙闲等待上限同量级;可经 deps.timeoutMs 注入)。 */
 export const UPGRADE_TIMEOUT_MS = 30 * 60_000;
@@ -50,21 +47,10 @@ export const STALL_TIMEOUT_MS = 10 * 60_000;
 /** 可重试步骤的最大尝试次数(#326):npm 缓存让每次重试都有净进展,3 次
  *  覆盖「偶发代理抖动」;仍失败则如实上报,交给人决策(如换镜像)。 */
 export const UPGRADE_MAX_ATTEMPTS = 3;
-/** npm install 步骤的显式网络参数(#326):fetch-timeout 单请求上限(真机同一
- *  代理下 84 秒完成 15MB 下载,3 分钟足够宽裕),retries 让瞬时抖动自愈。 */
-export const NPM_FETCH_TIMEOUT_MS = 180_000;
-export const NPM_FETCH_RETRIES = 3;
 /** Windows 看门狗计划任务名(deploy/windows 安装器创建)。升级重装会整个
  *  替换包目录,而看门狗的动作脚本恰在包内 —— 触发瞬间可能读到半替换状态
  *  (真机 2026-11-10:「无法找到脚本文件」弹窗),升级窗口内先暂停它。 */
 export const WATCHDOG_TASK_NAME = "pi-courier-watchdog";
-/** 由上面两个常量拼出的固定参数;只加在 install 步骤上(run build 传参会
- *  透给脚本本身,语义完全不同)。 */
-const NPM_NET_FLAGS = [
-  "--loglevel=http",
-  `--fetch-timeout=${NPM_FETCH_TIMEOUT_MS}`,
-  `--fetch-retries=${NPM_FETCH_RETRIES}`,
-];
 
 const STDERR_TAIL_LIMIT = 600;
 const STDOUT_TAIL_LIMIT = 2_048;
@@ -121,9 +107,8 @@ export interface UpgradeDeps {
   /** 项目根(默认:dist/ 的父目录,cli.ts projectDir 同款)。 */
   projectDir?: string;
   existsSync?: (p: fs.PathLike) => boolean;
+  /** Bun 可执行文件路径(默认 process.execPath)。 */
   nodeExecPath?: string;
-  /** npm-cli.js 解析缝(默认 npm-runtime 的 resolveNpmCli)。 */
-  npmCliResolver?: (nodeExecPath: string) => string | undefined;
   /** 安装/构建步骤超时。 */
   timeoutMs?: number;
   /** ensure 原生库步骤超时(独立于安装步骤)。 */
@@ -407,20 +392,9 @@ function defaultKillTree(child: UpgradeChild): void {
   }
 }
 
-/** npm 全局布局解析:node <npm-cli.js> 优先,解析失败回落裸 npm ——
- *  exotic 布局保持历史行为。 */
-function npmStep(
-  npmCli: string | undefined,
-  nodeExecPath: string,
-  args: readonly string[],
-): { cmd: string; args: string[] } {
-  if (npmCli) return { cmd: nodeExecPath, args: [npmCli, ...args] };
-  return { cmd: "npm", args: [...args] };
-}
-
 /** 一条升级命令;cwd 缺省 = 继承调用方,timeoutMs 缺省 = 安装/构建上限;
- *  retriable = 卡死被杀后允许自动重试(仅 npm install 步骤标记:幂等且
- *  npm 缓存保证每次重试有净进展;真实报错永远不重试)。 */
+ *  retriable = 卡死被杀后允许自动重试(仅 install 步骤标记:幂等且
+ *  Bun 缓存保证每次重试有净进展;真实报错永远不重试)。 */
 export interface UpgradeStep {
   cmd: string;
   args: string[];
@@ -432,7 +406,6 @@ export interface UpgradeStep {
 export interface UpgradePlanOptions {
   projectDir: string;
   nodeExecPath: string;
-  npmCli: string | undefined;
   installedViaNpm: boolean;
   ensureTimeoutMs?: number;
 }
@@ -467,13 +440,8 @@ export function buildUpgradePlan(opts: UpgradePlanOptions): UpgradeStep[] {
   if (opts.installedViaNpm) {
     return [
       {
-        ...npmStep(opts.npmCli, opts.nodeExecPath, [
-          "install",
-          "-g",
-          "pi-courier@latest",
-          "--ignore-scripts",
-          ...NPM_NET_FLAGS,
-        ]),
+        cmd: opts.nodeExecPath,
+        args: ["add", "-g", "pi-courier@latest", "--ignore-scripts"],
         retriable: true,
       },
       ensureStep,
@@ -482,15 +450,12 @@ export function buildUpgradePlan(opts: UpgradePlanOptions): UpgradeStep[] {
   return [
     { cmd: "git", args: ["pull"], cwd: opts.projectDir },
     {
-      ...npmStep(opts.npmCli, opts.nodeExecPath, [
-        "install",
-        "--ignore-scripts",
-        ...NPM_NET_FLAGS,
-      ]),
+      cmd: opts.nodeExecPath,
+      args: ["install", "--ignore-scripts"],
       cwd: opts.projectDir,
       retriable: true,
     },
-    { ...npmStep(opts.npmCli, opts.nodeExecPath, ["run", "build"]), cwd: opts.projectDir },
+    { cmd: opts.nodeExecPath, args: ["run", "build"], cwd: opts.projectDir },
     ensureStep,
   ];
 }
@@ -525,7 +490,6 @@ export async function runUpgrade(deps: UpgradeDeps = {}): Promise<UpgradeOutcome
   const projDir = deps.projectDir ?? defaultProjectDir(import.meta.url);
   const exists = deps.existsSync ?? ((p: fs.PathLike) => fs.existsSync(p));
   const nodeExecPath = deps.nodeExecPath ?? process.execPath;
-  const npmCli = (deps.npmCliResolver ?? resolveNpmCli)(nodeExecPath);
   const spawnFn = deps.spawn ?? defaultSpawn;
   const timeoutMs = deps.timeoutMs ?? UPGRADE_TIMEOUT_MS;
   const ensureTimeoutMs = deps.ensureTimeoutMs ?? ENSURE_TIMEOUT_MS;
@@ -543,7 +507,6 @@ export async function runUpgrade(deps: UpgradeDeps = {}): Promise<UpgradeOutcome
   const steps = buildUpgradePlan({
     projectDir: projDir,
     nodeExecPath,
-    npmCli,
     installedViaNpm,
     ensureTimeoutMs,
   });

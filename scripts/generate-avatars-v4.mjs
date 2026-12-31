@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 /**
  * 头像池 v4 —— 三套素材(spec #84):风景空间套 / 小屋房间套 / 动物 agent 套。
  *

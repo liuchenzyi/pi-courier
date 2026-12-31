@@ -1,7 +1,7 @@
 /**
  * Interactive first-run setup wizard.
  *
- * Usage: node dist/standalone.js --setup
+ * Usage: bun dist/standalone.js --setup
  *
  * Walks through: Matrix homeserver → bot login (or pasted token) → trusted
  * admin user → E2EE toggle, then writes the bridge config file at the
@@ -59,7 +59,7 @@ function createPrompter(): {
             }
           };
           if (opts?.silent) {
-            // Hidden password input (Node's documented _writeToOutput pattern):
+            // Hidden password input (Node-compatible _writeToOutput pattern):
             // let the prompt through, render typed characters as stars.
             const output = rl as unknown as { _writeToOutput: (s: string) => void };
             const origWrite = output._writeToOutput;

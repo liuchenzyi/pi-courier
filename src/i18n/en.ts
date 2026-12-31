@@ -434,9 +434,9 @@ const en: Record<MessageKey, string> = {
   "cmd.update.unavailable": "ℹ️ /update is not available in this deployment.",
   "cmd.update.notManagementRoom": "❌ /update can only be used in the management room.",
   "cmd.update.rootDenied":
-    "❌ The bridge is running as root; /update refuses to proceed (npm script privilege risk). Use the stop-the-world update instead: pi-courier update.",
+    "❌ The bridge is running as root; /update refuses to proceed (install script privilege risk). Use the stop-the-world update instead: pi-courier update.",
   "cmd.update.rejectedArgs":
-    "❌ /update takes no version, URL or path arguments (single source: npm's latest tag). Valid: /update, /update check, /update force, /update cancel.",
+    "❌ /update takes no version, URL or path arguments (single source: the registry's latest tag). Valid: /update, /update check, /update force, /update cancel.",
   "cmd.update.check.upToDate": "✅ Already up to date (v{version}).",
   "cmd.update.check.hasNew": "🆕 New version available: v{from} → v{to}. Send /update to start (running tasks are not interrupted).",
   "cmd.update.check.failed": "❌ Version check failed: {message}",
@@ -445,7 +445,7 @@ const en: Record<MessageKey, string> = {
   "cmd.update.started": "🚀 Update started: v{from} → v{to} (tasks keep running during the upgrade; an idle restart follows).",
   "cmd.update.progress.step": "🔄 Upgrade in progress: step {index}/{total}…",
   "cmd.update.progress.done": "✅ Step {index}/{total} done.",
-  "cmd.update.progress.retry": "⚠️ The previous attempt made no progress and was killed; retrying (attempt {attempt}/{max}, npm cache resumes)…",
+  "cmd.update.progress.retry": "⚠️ The previous attempt made no progress and was killed; retrying (attempt {attempt}/{max}, Bun cache resumes)…",
   "cmd.update.busyWaiting": "⏳ {count} task(s) running; the update starts automatically once idle (cancelled after {minutes} min; queued messages keep flowing).",
   "cmd.update.unreachableNote": "({count} instance(s) not queryable right now — pi restart window; waiting for them too.)",
   "cmd.update.waitProgress": "⏳ Still waiting for the update: {count} task(s) running ({minutes} min elapsed).",
@@ -934,7 +934,7 @@ Usage:
   pi-courier -v        show the installed version (--version / version also work)
 
 Note: pi itself is installed and upgraded independently on the system
-(npm i -g @earendil-works/pi-coding-agent); this project only ever updates itself.`,
+(bun add -g @earendil-works/pi-coding-agent); this project only ever updates itself.`,
   "cli.unknownCommand": "\n❌ Unknown command: {cmd}",
   "verify.status.user": "Account: {userId}",
   "verify.status.noIdentity": "No cross-signing identity published — nothing can mark this account's devices as verified.",
@@ -990,8 +990,10 @@ Note: pi itself is installed and upgraded independently on the system
   "verify.sign.noBundle": "❌ no key bundle at {path} — run `pi-courier verify --bootstrap` once to create the identity.\n",
   "verify.sign.bundleIncomplete": "❌ {path} holds no usable self-signing key, so nothing can be signed with it.\n",
 
-  "cli.enable.nodeTooOld":
-    "⚠️  Node is v{version}; pi's undici needs Node >= 21. Install v24 via nvm and re-run this command.",
+  "cli.enable.bunTooOld":
+    "⚠️  Bun is v{version}; pi-courier needs Bun >= 1.5.0. Run bun upgrade and re-run this command.",
+  "cli.enable.notBun":
+    "⚠️  Not running under Bun; pi-courier needs Bun >= 1.5.0. Install Bun and run this command with bun.",
   "cli.enable.unitWritten": "📝 Wrote {path}",
   "cli.enable.failed": "❌ The service could not be enabled (the unit file was written, but the systemd operations failed: {steps}).",
   "cli.enable.ok": "✅ Service enabled and started (auto-start on boot).",
@@ -1011,13 +1013,13 @@ Note: pi itself is installed and upgraded independently on the system
     "ℹ️ The unit file was kept; after fixing the environment, re-run `pi-courier disable` or just `pi-courier enable`.",
   "cli.disable.ok": "✅ Service stopped and uninstalled. To restore later: `pi-courier enable` (your config is untouched).",
   "cli.update.stopping": "🛑 Stopping the service…",
-  "cli.update.npmUpgrade": "🔄 Upgrading pi-courier via npm …",
+  "cli.update.npmUpgrade": "🔄 Upgrading pi-courier via Bun …",
   "cli.update.gitUpgrade": "🔄 Updating pi-courier (git) …",
   "cli.update.cmdFailed": "❌ {cmd} failed: {status}",
   "cli.update.restartingTask": "🔄 Restarting the pi-courier scheduled task to load the new version…",
   "cli.update.wasInactiveTask": "ℹ️ The bridge was not running before the update; it was not started. To start it: run the pi-courier scheduled task, or reboot.",
   "cli.update.manualRestartTask": "ℹ️ Automatic restart unavailable (the pi-courier scheduled task was not found or is disabled): restart the task manually, or reboot, to load the new version.",
-  "cli.update.nativeMissing": "❌ The E2EE native library (.node) is missing after the upgrade. Do not start the service; check the network/proxy and retry, or run node scripts/ensure-crypto-native.mjs manually.",
+  "cli.update.nativeMissing": "❌ The E2EE native library (.node) is missing after the upgrade. Do not start the service; check the network/proxy and retry, or run bun scripts/ensure-crypto-native.mjs manually.",
   "update.nativeBindingMissing": "❌ The E2EE native library (.node) is missing after the upgrade: {path}. The previous process keeps running; verify dependencies before restarting.",
   "cli.update.serviceSkipped":
     "ℹ️ Not Linux: skipping the systemd service checks (no systemctl on this platform) and updating directly.",
@@ -1127,10 +1129,11 @@ Note: pi itself is installed and upgraded independently on the system
   "doctor.b3.gate": "pi@{version} does not satisfy the current Node engine requirement",
   "doctor.b3.notPi": "entry is not a recognizable pi package; the engine gate does not apply",
   "doctor.b3.noEntry": "no resolved pi entry; the engine gate does not apply",
-  "doctor.b4.ok": "Node version satisfies pi-courier's requirement",
-  "doctor.b4.detail": "current {running}, required {required} (from pi-courier's engines.node)",
-  "doctor.b4.old": "Node {running} is below pi-courier's requirement {required}",
-  "doctor.b4.unparsable": "cannot confirm: engines form \"{range}\" cannot be parsed; Node version gate skipped",
+  "doctor.b4.ok": "Bun version satisfies pi-courier's requirement",
+  "doctor.b4.detail": "current {running}, required {required} (from pi-courier's engines.bun)",
+  "doctor.b4.old": "Bun {running} is below pi-courier's requirement {required}",
+  "doctor.b4.notBun": "not running under Bun; pi-courier requires Bun >= 1.5.0",
+  "doctor.b4.unparsable": "cannot confirm: engines form \"{range}\" cannot be parsed; Bun version gate skipped",
   "doctor.confirmPrompt": "Fix the {count} safe item(s) above? [Y/n]",
   "doctor.fix.aborted": "Fixes skipped (not confirmed). The report stands; re-run anytime.",
   "doctor.fix.collectFailed": "could not load the fix modules (the install may be incomplete); fixes skipped: {message}",
@@ -1263,10 +1266,10 @@ Note: pi itself is installed and upgraded independently on the system
   "doctor.f.unitEnabled": "systemd unit enabled",
   "doctor.f.active": "service running (active)",
   "doctor.f.inactive": "service not running (inactive)",
-  "doctor.f.nodeOk": "the node pinned in the unit matches the current runtime path",
-  "doctor.f.nodeDrift": "the node path pinned in the unit has drifted (unit still points at the old node after an upgrade)",
+  "doctor.f.nodeOk": "the runtime pinned in the unit matches the current runtime path",
+  "doctor.f.nodeDrift": "the runtime path pinned in the unit has drifted (unit still points at the old runtime after an upgrade)",
   "doctor.f.nodeDriftDetail": "unit: {unit} / current: {current}",
-  "doctor.f.nodeNoUnit": "unit not installed; node path comparison skipped (see F1)",
+  "doctor.f.nodeNoUnit": "unit not installed; runtime path comparison skipped (see F1)",
   "doctor.f.nodeUnparsable": "cannot confirm: no parsable ExecStart in the unit",
   "control.error.badRequest": "malformed request",
   "control.error.notFound": "unknown control endpoint path",

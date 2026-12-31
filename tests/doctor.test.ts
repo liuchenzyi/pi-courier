@@ -526,11 +526,12 @@ describe("doctor i18n — zh 基准锚点", () => {
 
 describe("降级 — 既有 helper 动态 import 抛错", () => {
   let home: string;
+  let layout: ReturnType<typeof makeDoctorLayout>;
 
   beforeEach(() => {
     home = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "pi-courier-doctor-degrade-")));
     // 健康基线(票 #340 起 C1 配置缺失是 ❌):避免环境项稀释退出码断言
-    const layout = makeDoctorLayout("linux", home);
+    layout = makeDoctorLayout("linux", home);
     setRuntimeLayoutForTests(layout, home);
     fs.mkdirSync(layout.stateDir, { recursive: true, mode: 0o700 });
     fs.mkdirSync(layout.dataDir, { recursive: true, mode: 0o700 });
@@ -556,6 +557,9 @@ describe("降级 — 既有 helper 动态 import 抛错", () => {
     // (与 tests/setup.ts 同锚;文案断言以 zh 表为准)。
     const { setLocale } = await import("../src/i18n/index.js");
     setLocale("zh");
+    // vi.resetModules 也重置了 config 模块的临时布局单例,在新注册表里重新钉住
+    const { setRuntimeLayoutForTests: freshSetLayout } = await import("../src/config.js");
+    freshSetLayout(layout, home);
     const deps: DoctorDeps = makeHarness({ platform: "linux", homedir: home });
     const report = await freshRunDoctor(deps, { fix: false, json: false, offline: false });
     expect(report.version).toBe("unknown");

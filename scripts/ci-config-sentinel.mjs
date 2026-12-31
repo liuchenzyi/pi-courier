@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 /**
  * CI config sentinel (retro hardening; see docs/specs/retro-test-env-hardening.md).
  *

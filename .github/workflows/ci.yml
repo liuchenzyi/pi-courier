@@ -23,22 +23,21 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v6
+      - uses: oven-sh/setup-bun@v2
         with:
-          node-version: 22
-          cache: npm
+          bun-version: 1.5.0
 
-      # npm ci 会触发根包 postinstall(scripts/ensure-crypto-native.mjs),
+      # bun install 会触发根包 postinstall(scripts/ensure-crypto-native.mjs),
       # 从 GitHub Releases 下载 ~21MB 平台原生库;windows runner 上恰好
       # 真实验证 win32 下载路径,不要跳过或禁用该 postinstall。
-      - run: npm ci
-      - run: npm run lint
-      - run: npm run typecheck
-      - run: npm run build
+      - run: bun install --frozen-lockfile
+      - run: bun run lint
+      - run: bun run typecheck
+      - run: bun run build
       # 配置哨兵(v1.9.0 事故的端到端防回归):seed 把哨兵写进真实 configPath,
       # 测试后 verify 校验字节未变。verify 用 always() 保证测试失败时也有信号。
       # 见 docs/specs/retro-test-env-hardening.md。
-      - run: node scripts/ci-config-sentinel.mjs seed
-      - run: npm test
+      - run: bun scripts/ci-config-sentinel.mjs seed
+      - run: bun run test
       - if: always()
-        run: node scripts/ci-config-sentinel.mjs verify
+        run: bun scripts/ci-config-sentinel.mjs verify

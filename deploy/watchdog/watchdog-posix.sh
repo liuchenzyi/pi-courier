@@ -86,7 +86,7 @@ done
 
 if [ -z "${PI_COURIER_ALERT+x}" ]; then
   # 未设置:走内置轻量告警脚本
-  ALERT_COMMAND="node \"$SCRIPT_DIR/matrix-alert.mjs\" --message {message}"
+  ALERT_COMMAND="bun \"$SCRIPT_DIR/matrix-alert.mjs\" --message {message}"
 elif [ -z "$PI_COURIER_ALERT" ] || [ "$PI_COURIER_ALERT" = "off" ]; then
   ALERT_COMMAND=""
 else
@@ -99,7 +99,7 @@ if [ -n "$ALERT_COMMAND" ]; then
   ALERT_ARGS=(--alert-command "$ALERT_COMMAND")
 fi
 
-exec node "$SCRIPT_DIR/watchdog-core.mjs" \
+exec bun "$SCRIPT_DIR/watchdog-core.mjs" \
   --heartbeat "$HEARTBEAT" \
   --stale-seconds "$STALE_SECONDS" \
   --heartbeat-interval-seconds "$HEARTBEAT_INTERVAL_SECONDS" \

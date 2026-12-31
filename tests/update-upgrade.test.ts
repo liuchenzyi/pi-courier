@@ -6,8 +6,6 @@ import {
   defaultProjectDir,
   defaultWatchdogControl,
   ENSURE_TIMEOUT_MS,
-  NPM_FETCH_RETRIES,
-  NPM_FETCH_TIMEOUT_MS,
   runUpgrade,
   schtasksArgs,
   STALL_TIMEOUT_MS,
@@ -86,62 +84,39 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-/** npm 路径的共用输入:无 .git(→ npm),校验通过。 */
+/** Bun 全局安装路径的共用输入:无 .git(→ 全局安装),校验通过。 */
 const ENSURE_SCRIPT = path.join("/proj", "scripts", "ensure-crypto-native.mjs");
-/** install 步骤的固定网络参数(#326):显式钉值,防止单独丢参数。 */
-const NPM_NET_ARGS = [
-  "--ignore-scripts",
-  "--loglevel=http",
-  "--fetch-timeout=180000",
-  "--fetch-retries=3",
-];
 const npmDeps: Partial<UpgradeDeps> = {
   existsSync: () => false,
   projectDir: "/proj",
-  nodeExecPath: "/node/bin/node",
-  npmCliResolver: () => "/npm-cli.js",
+  nodeExecPath: "/bun/bin/bun",
   verifyNativeBinding: () => true,
   // 基线注入 no-op 看门狗:win32 上默认实现会真 spawn schtasks(CI 无此任务),
   // 且 pause 的 await 会改变 spawn 时序;看门狗语义由下方专用 describe 用 spy 覆盖。
   watchdogControl: { pause: async () => {}, resume: async () => {} },
 };
 
-describe("runUpgrade · npm 安装路径", () => {
-  it("固定 install --ignore-scripts → ensure;cwd 与 env 正确", async () => {
+describe("runUpgrade · Bun 全局安装路径", () => {
+  it("固定 add -g --ignore-scripts → ensure;cwd 与 env 正确", async () => {
     const h = harness({ ...npmDeps, envOverrides: { HTTPS_PROXY: "http://proxy:1" } });
     const promise = runUpgrade({ ...h.deps, spawn: h.spawn });
     await Promise.resolve();
 
     expect(h.calls[0]).toMatchObject({
-      cmd: "/node/bin/node",
-      args: ["/npm-cli.js", "install", "-g", "pi-courier@latest", ...NPM_NET_ARGS],
+      cmd: "/bun/bin/bun",
+      args: ["add", "-g", "pi-courier@latest", "--ignore-scripts"],
     });
     expect(h.calls[0]!.opts.cwd).toBeUndefined();
     expect(h.calls[0]!.opts.env?.HTTPS_PROXY).toBe("http://proxy:1");
 
     await h.closeCurrent(0);
     expect(h.calls[1]).toMatchObject({
-      cmd: "/node/bin/node",
+      cmd: "/bun/bin/bun",
       args: [ENSURE_SCRIPT],
       opts: { cwd: "/proj" },
     });
     expect(h.calls[1]!.opts.env?.HTTPS_PROXY).toBe("http://proxy:1");
 
-    await h.closeCurrent(0);
-    await expect(promise).resolves.toEqual({ ok: true });
-  });
-
-  it("npm-cli.js 解析失败回落裸 npm(exotic 布局保持历史行为)", async () => {
-    const h = harness({ ...npmDeps, npmCliResolver: () => undefined });
-    const promise = runUpgrade({ ...h.deps, spawn: h.spawn });
-    await Promise.resolve();
-
-    expect(h.calls[0]).toMatchObject({
-      cmd: "npm",
-      args: ["install", "-g", "pi-courier@latest", ...NPM_NET_ARGS],
-    });
-
-    await h.closeCurrent(0);
     await h.closeCurrent(0);
     await expect(promise).resolves.toEqual({ ok: true });
   });
@@ -187,8 +162,7 @@ describe("runUpgrade · git 安装路径", () => {
     const h = harness({
       existsSync: (p) => String(p).endsWith(".git"),
       projectDir: "/proj",
-      nodeExecPath: "/node/bin/node",
-      npmCliResolver: () => "/npm-cli.js",
+      nodeExecPath: "/bun/bin/bun",
       verifyNativeBinding: () => true,
       watchdogControl: { pause: async () => {}, resume: async () => {} },
     });
@@ -203,9 +177,9 @@ describe("runUpgrade · git 安装路径", () => {
     expect(outcome).toEqual({ ok: true });
     expect(h.calls.map((c) => `${c.cmd} ${c.args.join(" ")}`)).toEqual([
       "git pull",
-      `/node/bin/node /npm-cli.js install ${NPM_NET_ARGS.join(" ")}`,
-      "/node/bin/node /npm-cli.js run build",
-      `/node/bin/node ${ENSURE_SCRIPT}`,
+      "/bun/bin/bun install --ignore-scripts",
+      "/bun/bin/bun run build",
+      `/bun/bin/bun ${ENSURE_SCRIPT}`,
     ]);
     expect(h.calls.every((c) => c.opts.cwd === "/proj")).toBe(true);
   });
@@ -223,7 +197,7 @@ describe("runUpgrade · 失败分支(旧版继续,桥不自杀)", () => {
 
     expect(outcome).toMatchObject({ ok: false });
     if (!outcome.ok) {
-      expect(outcome.message).toContain("install");
+      expect(outcome.message).toContain("pi-courier@latest");
       expect(outcome.message).toContain("exited with code 1");
       expect(outcome.message).toContain("fatal: something bad");
     }
@@ -362,11 +336,9 @@ describe("runUpgrade · 失败分支(旧版继续,桥不自杀)", () => {
 });
 
 describe("runUpgrade · 无进展看门狗(#326 代理卡死防护)", () => {
-  it("默认阈值/尝试次数/fetch 参数钉值", () => {
+  it("默认阈值/尝试次数钉值", () => {
     expect(STALL_TIMEOUT_MS).toBe(10 * 60_000);
     expect(UPGRADE_MAX_ATTEMPTS).toBe(3);
-    expect(NPM_FETCH_TIMEOUT_MS).toBe(180_000);
-    expect(NPM_FETCH_RETRIES).toBe(3);
   });
 
   it("静默挂死 → 按 stallTimeoutMs 杀树并自动重试,第二次成功", async () => {
@@ -382,10 +354,10 @@ describe("runUpgrade · 无进展看门狗(#326 代理卡死防护)", () => {
     expect(killTree).toHaveBeenCalledWith(h.children[0]);
     await h.closeCurrent(null); // 被杀的第一次尝试
 
-    // 重试同一 install 步骤(npm 缓存续传),这次正常完成 → ensure → ok
+    // 重试同一 install 步骤(Bun 缓存续传),这次正常完成 → ensure → ok
     expect(h.calls).toHaveLength(2);
     expect(h.calls[1]).toMatchObject({
-      args: ["/npm-cli.js", "install", "-g", "pi-courier@latest", ...NPM_NET_ARGS],
+      args: ["add", "-g", "pi-courier@latest", "--ignore-scripts"],
     });
     await h.closeCurrent(0);
     await h.closeCurrent(0);
@@ -425,7 +397,7 @@ describe("runUpgrade · 无进展看门狗(#326 代理卡死防护)", () => {
     expect(outcome).toMatchObject({ ok: false });
     if (!outcome.ok) {
       expect(outcome.message).toContain("no progress for 1 min");
-      expect(outcome.message).toContain("install");
+      expect(outcome.message).toContain("pi-courier@latest");
     }
     expect(h.calls).toHaveLength(2); // maxAttempts=2,不再多打
     expect(killTree).toHaveBeenCalledTimes(2);
@@ -509,22 +481,21 @@ describe("runUpgrade · 进度事件(#326 票 #328)", () => {
 });
 
 describe("buildUpgradePlan · 桥与 CLI 共用的顺序", () => {
-  it("npm: install --ignore-scripts(带网络参数,可重试) → ensure(包根,不可重试)", () => {
+  it("全局安装: add -g --ignore-scripts(可重试) → ensure(包根,不可重试)", () => {
     expect(
       buildUpgradePlan({
         projectDir: "/proj",
-        nodeExecPath: "/node/bin/node",
-        npmCli: "/npm-cli.js",
+        nodeExecPath: "/bun/bin/bun",
         installedViaNpm: true,
       }),
     ).toEqual([
       {
-        cmd: "/node/bin/node",
-        args: ["/npm-cli.js", "install", "-g", "pi-courier@latest", ...NPM_NET_ARGS],
+        cmd: "/bun/bin/bun",
+        args: ["add", "-g", "pi-courier@latest", "--ignore-scripts"],
         retriable: true,
       },
       {
-        cmd: "/node/bin/node",
+        cmd: "/bun/bin/bun",
         args: [ENSURE_SCRIPT],
         cwd: "/proj",
         timeoutMs: ENSURE_TIMEOUT_MS,
@@ -536,22 +507,21 @@ describe("buildUpgradePlan · 桥与 CLI 共用的顺序", () => {
     expect(
       buildUpgradePlan({
         projectDir: "/proj",
-        nodeExecPath: "/node/bin/node",
-        npmCli: "/npm-cli.js",
+        nodeExecPath: "/bun/bin/bun",
         installedViaNpm: false,
         ensureTimeoutMs: 1_234,
       }),
     ).toEqual([
       { cmd: "git", args: ["pull"], cwd: "/proj" },
       {
-        cmd: "/node/bin/node",
-        args: ["/npm-cli.js", "install", ...NPM_NET_ARGS],
+        cmd: "/bun/bin/bun",
+        args: ["install", "--ignore-scripts"],
         cwd: "/proj",
         retriable: true,
       },
-      { cmd: "/node/bin/node", args: ["/npm-cli.js", "run", "build"], cwd: "/proj" },
+      { cmd: "/bun/bin/bun", args: ["run", "build"], cwd: "/proj" },
       {
-        cmd: "/node/bin/node",
+        cmd: "/bun/bin/bun",
         args: [ENSURE_SCRIPT],
         cwd: "/proj",
         timeoutMs: 1_234,
@@ -559,20 +529,7 @@ describe("buildUpgradePlan · 桥与 CLI 共用的顺序", () => {
     ]);
   });
 
-  it("npm-cli 解析失败回落裸 npm", () => {
-    expect(
-      buildUpgradePlan({
-        projectDir: "/proj",
-        nodeExecPath: "/node/bin/node",
-        npmCli: undefined,
-        installedViaNpm: true,
-      })[0],
-    ).toEqual({
-      cmd: "npm",
-      args: ["install", "-g", "pi-courier@latest", ...NPM_NET_ARGS],
-      retriable: true,
-    });
-  });
+
 });
 
 describe("taskkillArgs · Windows 杀进程树判定(纯函数)", () => {
@@ -783,7 +740,7 @@ describe("runUpgrade · inherit 模式(CLI 执行风格,#346)", () => {
 
     expect(outcome).toMatchObject({ ok: false, code: 3 });
     if (!outcome.ok) {
-      expect(outcome.failedCommand).toContain("install");
+      expect(outcome.failedCommand).toContain("pi-courier@latest");
       expect(outcome.message).toContain("exited with code 3");
     }
     expect(h.calls).toHaveLength(1);
@@ -801,7 +758,7 @@ describe("runUpgrade · inherit 模式(CLI 执行风格,#346)", () => {
     if (!outcome.ok) {
       expect(outcome.message).toContain("failed to spawn");
       expect(outcome.code).toBeUndefined();
-      expect(outcome.failedCommand).toContain("install");
+      expect(outcome.failedCommand).toContain("pi-courier@latest");
     }
   });
 
@@ -848,6 +805,6 @@ describe("runUpgrade · outcome 附带字段(#346,pipe 模式同样携带)", () 
     await h.closeCurrent(2);
     const outcome = await promise;
     expect(outcome).toMatchObject({ ok: false, code: 2 });
-    if (!outcome.ok) expect(outcome.failedCommand).toContain("install");
+    if (!outcome.ok) expect(outcome.failedCommand).toContain("pi-courier@latest");
   });
 });

@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 /**
  * pi-courier 看门狗 —— 判定核心(spec #247 票06)。
  *
@@ -327,7 +327,7 @@ export function parseCoreArgs(argv) {
   };
 }
 
-// 直接执行:node watchdog-core.mjs --restart-command "..."
+// 直接执行:bun watchdog-core.mjs --restart-command "..."
 if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href) {
   const opts = parseCoreArgs(process.argv.slice(2));
   if (!opts) process.exit(2);

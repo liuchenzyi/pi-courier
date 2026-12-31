@@ -36,6 +36,8 @@ interface PiPaths {
 /** 当前 Node 能否安全 import pi 包(engines 门预检;读不到 engines → 放行)。
  *  底线解析与 B3/B4 同源(pi-rpc 的 minNodeVersionOf)。 */
 async function piImportableByEngine(): Promise<boolean> {
+  // Running under Bun: the Node engine range does not gate the import.
+  if (process.versions.bun) return true;
   try {
     // Resolve the package ENTRY (the exports map blocks `/package.json`), then
     // walk up to the package root that owns it.

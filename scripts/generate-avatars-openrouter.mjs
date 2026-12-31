@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 /**
  * Generate avatar drafts via OpenRouter text-to-image (bytedance-seed/seedream-4.5).
  *

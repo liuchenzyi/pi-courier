@@ -287,22 +287,22 @@ describe("B2 — 自动发现解析链(PiRpc.resolveCliPath 同源)", () => {
 });
 
 describe("B3 — pi 版本对 Node 引擎门(assertPiEngineSupported 语义)", () => {
-  it("fake pi 1.0.0 engines>=22.19.0 → ✅(本仓 engines 同源)", async () => {
-    installFakePi(tmpRoot, { version: "1.0.0", enginesNode: ">=22.19.0" });
-    restorePath = withFakePath(path.join(tmpRoot, "bin"));
+  it("fake pi 1.0.0 engines>=22.19.0 → ✅(Bun 下引擎门不适用)", async () => {
+    const entry = installFakePi(tmpRoot, { version: "1.0.0", enginesNode: ">=22.19.0" });
+    writeConfig({ cliPath: entry });
     const { report } = await doctorReport();
     const b3 = resultById(report, "B3");
     expect(b3?.severity).toBe("ok");
     expect(b3?.detail).toContain("pi@1.0.0");
   });
 
-  it.skipIf(process.platform === "win32")("fake pi engines>=99.0.0 → ❌(引擎门硬要求)", async () => {
-    installFakePi(tmpRoot, { version: "1.5.0", enginesNode: ">=99.0.0" });
-    restorePath = withFakePath(path.join(tmpRoot, "bin"));
+  it.skipIf(!process.versions.bun)("fake pi engines>=99.0.0 → ✅(Bun 下不因 Node 引擎门拒绝)", async () => {
+    const entry = installFakePi(tmpRoot, { version: "1.5.0", enginesNode: ">=99.0.0" });
+    writeConfig({ cliPath: entry });
     const { report } = await doctorReport();
     const b3 = resultById(report, "B3");
-    expect(b3?.severity).toBe("fail");
-    expect(b3?.summary + " " + (b3?.detail ?? "")).toContain("99");
+    expect(b3?.severity).toBe("ok");
+    expect(b3?.detail).toContain("99");
   });
 
   it("自定义脚本(非 pi 包)→ 引擎门不适用(ok)", async () => {
@@ -317,18 +317,18 @@ describe("B3 — pi 版本对 Node 引擎门(assertPiEngineSupported 语义)", (
   });
 });
 
-describe("B4 — Node 版本对 pi-courier engines(>=22.19.0)", () => {
-  it("当前 CI/开发 Node 满足 → ✅(集成)", async () => {
+describe("B4 — Bun 版本对 pi-courier engines(>=1.5.0)", () => {
+  it("当前 Bun 满足 → ✅(集成)", async () => {
     const { report } = await doctorReport();
     expect(resultById(report, "B4")?.severity).toBe("ok");
   });
 
   it("版本比较纯函数:满足/不满足两态", async () => {
     const { nodeSatisfiesEngine } = await import("../src/doctor/checks-b.js");
-    expect(nodeSatisfiesEngine([24, 20, 0], [22, 19, 0])).toBe(true);
-    expect(nodeSatisfiesEngine([22, 19, 0], [22, 19, 0])).toBe(true);
-    expect(nodeSatisfiesEngine([20, 15, 0], [22, 19, 0])).toBe(false);
-    expect(nodeSatisfiesEngine([22, 18, 9], [22, 19, 0])).toBe(false);
+    expect(nodeSatisfiesEngine([1, 5, 0], [1, 5, 0])).toBe(true);
+    expect(nodeSatisfiesEngine([1, 6, 0], [1, 5, 0])).toBe(true);
+    expect(nodeSatisfiesEngine([1, 4, 9], [1, 5, 0])).toBe(false);
+    expect(nodeSatisfiesEngine([2, 0, 0], [1, 5, 0])).toBe(true);
   });
 });
 

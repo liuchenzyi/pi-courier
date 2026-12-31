@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 /**
  * ⚠️ RETIRED v1 generator — running this overwrites the current AI-generated
  * avatar pool (assets/avatars/, made with scripts/generate-avatars-seedream.mjs)

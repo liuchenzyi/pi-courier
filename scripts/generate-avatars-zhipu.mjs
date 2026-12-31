@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 /**
  * Generate animal-avatar drafts via 智谱 CogView-3-Flash (free tier).
  *

@@ -3,7 +3,7 @@
  * talking to pi over RPC mode instead of living inside pi as an extension.
  *
  * Usage:
- *   node dist/standalone.js [--workdir <dir>] [--pi-cli <path>] [--session-dir <dir>] [--debug]
+ *   bun dist/standalone.js [--workdir <dir>] [--pi-cli <path>] [--session-dir <dir>] [--debug]
  *
  * Architecture:
  *   Messenger (Matrix/Telegram/...) ──> bridge ──> pi --mode rpc (JSONL over stdio)
@@ -1292,7 +1292,7 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<void
   logger.info("🚀 pi-courier ready. Waiting for messages...");
 }
 
-// Direct execution: `node dist/standalone.js [--workdir ...]`
+// Direct execution: `bun dist/standalone.js [--workdir ...]`
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   main().catch((err) => {
     console.error("[bridge] fatal:", err);
